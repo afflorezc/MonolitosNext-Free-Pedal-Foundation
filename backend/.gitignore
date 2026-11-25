@@ -31,3 +31,6 @@ dist/
 *.log
 *.sqlite3
 *.db
+
+# Tests Notebook
+Testing.ipynb
