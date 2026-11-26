@@ -5,9 +5,9 @@ import logging
 import time
 from uuid import uuid4
 
-from config import Settings
-from ollama_client import OllamaClient
-from prompts import (
+from app.core.config import Settings
+from app.modules.agent.ollama_client import OllamaClient
+from app.modules.agent.prompts import (
     COACH_SYSTEM,
     DISCLAIMER,
     FOLLOW_UP_QUESTIONS,
@@ -16,7 +16,7 @@ from prompts import (
     SCOPE_SCHEMA,
     SCOPE_SYSTEM,
 )
-from schemas import (
+from app.modules.agent.schemas import (
     ChatMeta,
     ChatRequest,
     ChatResponse,
@@ -25,8 +25,8 @@ from schemas import (
     TokenUsage,
     ToolCallTrace,
 )
-from sessions import SessionStore
-from tools import TOOL_SPECS, execute_tool
+from app.modules.agent.tools import TOOL_SPECS, execute_tool
+from app.modules.conversations.session_store import SessionStore
 
 logger = logging.getLogger(__name__)
 

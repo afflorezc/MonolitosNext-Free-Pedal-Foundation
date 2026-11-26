@@ -6,7 +6,7 @@ from typing import Any
 
 import httpx
 
-from config import Settings
+from app.core.config import Settings
 
 logger = logging.getLogger(__name__)
 

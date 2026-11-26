@@ -1,6 +1,6 @@
 from typing import Any
 
-from schemas import ScopeCategory
+from app.modules.agent.schemas import ScopeCategory
 
 
 COACH_SYSTEM = """Eres Ciclocoach, un entrenador experto en entrenamiento deportivo para ciclistas amateurs de ruta, MTB, gravel y ciclismo indoor.

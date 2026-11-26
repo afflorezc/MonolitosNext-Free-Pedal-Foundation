@@ -6,11 +6,11 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI, HTTPException, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 
-from agent import CyclingCoachAgent
-from config import settings
-from ollama_client import OllamaClient, OllamaError
-from schemas import ChatRequest, ChatResponse, HealthResponse, ServiceInfo
-from sessions import SessionStore
+from app.core.config import settings
+from app.modules.agent.ollama_client import OllamaClient, OllamaError
+from app.modules.agent.schemas import ChatRequest, ChatResponse, HealthResponse, ServiceInfo
+from app.modules.agent.service import CyclingCoachAgent
+from app.modules.conversations.session_store import SessionStore
 
 logging.basicConfig(
     level=logging.INFO,
@@ -131,4 +131,4 @@ async def delete_conversation(
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run("main:app", host="0.0.0.0", port=8000)
+    uvicorn.run("app.main:app", host="0.0.0.0", port=8000)
