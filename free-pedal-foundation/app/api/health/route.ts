@@ -1,5 +1,5 @@
 import { headers } from "next/headers";
-import { AppError, ConfigurationError, DeepSeekError, OllamaError } from "@/lib/errors";
+import { AppError, ConfigurationError, OllamaError, OpenAICompatibleError } from "@/lib/errors";
 import { errorResponse, ok } from "@/lib/api/responses";
 import { requireActiveUser } from "@/lib/auth/dal";
 import { getAssistantSettings } from "@/lib/data/conversations";
@@ -12,6 +12,7 @@ export async function GET() {
     supabase: Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY),
     ollama: Boolean(process.env.OLLAMA_BASE_URL),
     deepseek: Boolean(process.env.DEEPSEEK_API_KEY?.trim()),
+    openai: Boolean(process.env.OPENCODE_API_KEY?.trim() || process.env.OPENAI_API_KEY?.trim()),
   };
   let provider: AIProvider | null = null;
   let effectiveModel: string | null = null;
@@ -34,6 +35,7 @@ export async function GET() {
       provider,
       ollamaReachable: provider === "ollama",
       deepseekReachable: provider === "deepseek",
+      openaiReachable: provider === "openai",
       model: effectiveModel,
       modelAvailable,
       assistantEnabled,
@@ -46,18 +48,20 @@ export async function GET() {
         provider,
         ollamaReachable: false,
         deepseekReachable: false,
+        openaiReachable: false,
         model: effectiveModel,
         modelAvailable: false,
         assistantEnabled,
       }, 503);
     }
-    if (error instanceof OllamaError || error instanceof DeepSeekError) {
+    if (error instanceof OllamaError || error instanceof OpenAICompatibleError) {
       return ok({
         status: "degraded",
         configured: { ...configured, ...(provider ? { [provider]: true } : {}) },
         provider,
         ollamaReachable: false,
         deepseekReachable: false,
+        openaiReachable: false,
         model: effectiveModel,
         modelAvailable: false,
         assistantEnabled,
@@ -71,6 +75,7 @@ export async function GET() {
         authReachable: false,
         ollamaReachable: false,
         deepseekReachable: false,
+        openaiReachable: false,
         model: effectiveModel,
         modelAvailable: false,
         assistantEnabled,

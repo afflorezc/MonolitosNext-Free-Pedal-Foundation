@@ -6,6 +6,7 @@ import { getAssistantSettings, mapSettings } from "@/lib/data/conversations";
 import { createServiceClient } from "@/lib/supabase/service";
 import type { Database } from "@/lib/supabase/types";
 import { createAIProvider, isModelAvailable } from "@/lib/ai/provider";
+import { providerLabel } from "@/lib/ai/models";
 import { assistantSettingsUpdateSchema } from "@/lib/validation/schemas";
 
 type SettingsRow = Database["public"]["Tables"]["assistant_settings"]["Row"];
@@ -28,8 +29,7 @@ export async function PUT(request: Request) {
       const client = createAIProvider({ provider: input.provider, model: input.model });
       const models = await client.listModels();
       if (!isModelAvailable(input.model, models, input.provider)) {
-        const providerName = input.provider === "deepseek" ? "DeepSeek" : "Ollama";
-        throw new AppError(`El modelo '${input.model}' no está disponible en ${providerName}.`, 400, "INVALID_ASSISTANT_MODEL");
+        throw new AppError(`El modelo '${input.model}' no está disponible en ${providerLabel(input.provider)}.`, 400, "INVALID_ASSISTANT_MODEL");
       }
     }
     const service = createServiceClient();

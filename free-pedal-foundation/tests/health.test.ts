@@ -18,7 +18,7 @@ vi.mock("@/lib/ai/provider", () => ({
 }));
 
 import { GET } from "@/app/api/health/route";
-import { ConfigurationError, DeepSeekError, OllamaError } from "@/lib/errors";
+import { ConfigurationError, DeepSeekError, OllamaError, OpenAIError } from "@/lib/errors";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -26,6 +26,7 @@ beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon-test");
   vi.stubEnv("OLLAMA_BASE_URL", "http://localhost:11434");
   vi.stubEnv("DEEPSEEK_API_KEY", "sk-test-only");
+  vi.stubEnv("OPENCODE_API_KEY", "oc-test-only");
   mocks.headers.mockResolvedValue(new Headers());
   mocks.requireActiveUser.mockResolvedValue({ id: "user-1" });
   mocks.getAssistantSettings.mockResolvedValue({ provider: "ollama", model: "llama3.1", enabled: true });
@@ -64,8 +65,19 @@ describe("GET /api/health", () => {
     const response = await GET();
     const payload = await response.json();
     expect(response.status).toBe(200);
-    expect(payload).toMatchObject({ provider: "deepseek", deepseekReachable: true, ollamaReachable: false, model: "deepseek-flash" });
+    expect(payload).toMatchObject({ provider: "deepseek", deepseekReachable: true, ollamaReachable: false, openaiReachable: false, model: "deepseek-flash" });
     expect(JSON.stringify(payload)).not.toContain("sk-test-only");
+  });
+
+  it("returns OpenCode provider info without exposing the API key", async () => {
+    mocks.getAssistantSettings.mockResolvedValue({ provider: "openai", model: "beam-free", enabled: true });
+    mocks.createAIProvider.mockReturnValue({ provider: "openai", timeoutMs: 3000, listModels: mocks.listModels });
+    mocks.listModels.mockResolvedValue(["beam-free"]);
+    const response = await GET();
+    const payload = await response.json();
+    expect(response.status).toBe(200);
+    expect(payload).toMatchObject({ provider: "openai", openaiReachable: true, ollamaReachable: false, deepseekReachable: false, model: "beam-free" });
+    expect(JSON.stringify(payload)).not.toContain("oc-test-only");
   });
 
   it("returns degraded when the effective model is unavailable", async () => {
@@ -84,10 +96,11 @@ describe("GET /api/health", () => {
   });
 
   it.each([
-    ["ollama", new OllamaError()],
-    ["deepseek", new DeepSeekError("safe", 503, "DEEPSEEK_UNAVAILABLE")],
-  ])("returns degraded when the %s provider is unreachable", async (provider, error) => {
-    mocks.getAssistantSettings.mockResolvedValue({ provider, model: provider === "ollama" ? "llama3.1" : "deepseek-flash", enabled: true });
+    ["ollama", new OllamaError(), "llama3.1"],
+    ["deepseek", new DeepSeekError("safe", 503, "DEEPSEEK_UNAVAILABLE"), "deepseek-flash"],
+    ["openai", new OpenAIError("safe", 503, "OPENAI_UNAVAILABLE"), "beam-free"],
+  ])("returns degraded when the %s provider is unreachable", async (provider, error, model) => {
+    mocks.getAssistantSettings.mockResolvedValue({ provider, model, enabled: true });
     mocks.listModels.mockRejectedValue(error);
     const response = await GET();
     expect(response.status).toBe(503);

@@ -159,7 +159,7 @@ export const metadataBaseSchema = z
       )
       .max(12)
       .optional(),
-    provider: z.enum(["ollama", "deepseek"]).optional(),
+    provider: z.enum(["ollama", "deepseek", "openai"]).optional(),
     model: z.string().min(1).max(120).optional(),
     elapsedSeconds: z.number().nonnegative().optional(),
     toolIterations: z.number().int().nonnegative().optional(),

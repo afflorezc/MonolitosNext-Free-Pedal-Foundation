@@ -5,6 +5,7 @@ import { ArtifactRenderer } from "@/components/artifacts/artifact-renderer";
 import { CheckIcon, CopyIcon } from "@/components/icons";
 import { MarkdownMessage } from "@/components/markdown-message";
 import { saveCalendarPlan } from "@/lib/client/plans";
+import { providerLabel } from "@/lib/ai/models";
 import type { ChatMessage } from "@/lib/types";
 
 export function AssistantMessage({
@@ -44,7 +45,7 @@ export function AssistantMessage({
 
       {message.metadata?.provider || message.metadata?.model ? (
         <p className="mb-3 text-xs text-muted [overflow-wrap:anywhere]">
-          {message.metadata.provider === "deepseek" ? "DeepSeek" : message.metadata.provider === "ollama" ? "Ollama" : "Modelo"}
+          {message.metadata.provider ? providerLabel(message.metadata.provider) : "Modelo"}
           {message.metadata.model ? ` / ${message.metadata.model}` : ""}
         </p>
       ) : null}

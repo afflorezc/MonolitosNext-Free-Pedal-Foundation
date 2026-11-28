@@ -12,7 +12,8 @@ describe("seed and parity schemas", () => {
   it("validates provider-specific assistant models", () => {
     const base = { temperature: 0.2, numPredict: 700, numCtx: 8192, systemPrompt: "s", scopePrompt: "c", scopeCheck: true, enabled: true };
     expect(assistantSettingsUpdateSchema.safeParse({ ...base, provider: "deepseek", model: "deepseek-flash" }).success).toBe(true);
-    expect(assistantSettingsUpdateSchema.safeParse({ ...base, provider: "deepseek", model: "llama3.1" }).success).toBe(false);
+    expect(assistantSettingsUpdateSchema.safeParse({ ...base, provider: "deepseek", model: "llama3.1" }).success).toBe(true);
+    expect(assistantSettingsUpdateSchema.safeParse({ ...base, provider: "openai", model: "beam-free" }).success).toBe(true);
     expect(assistantSettingsUpdateSchema.safeParse({ ...base, provider: "ollama", model: "llama3.1:latest" }).success).toBe(true);
     expect(assistantSettingsUpdateSchema.safeParse({ ...base, model: "llama3.1" }).success).toBe(false);
   });

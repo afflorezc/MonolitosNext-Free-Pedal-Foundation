@@ -1,4 +1,4 @@
-export type AIProvider = "ollama" | "deepseek";
+export type AIProvider = "ollama" | "deepseek" | "openai";
 
 export interface TokenUsage {
   promptTokens: number;

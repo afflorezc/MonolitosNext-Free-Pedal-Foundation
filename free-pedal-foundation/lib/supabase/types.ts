@@ -282,7 +282,7 @@ export interface Database {
       assistant_settings: {
         Row: {
           id: number;
-          provider: "ollama" | "deepseek";
+          provider: "ollama" | "deepseek" | "openai";
           model: string;
           temperature: number;
           num_predict: number;
@@ -297,7 +297,7 @@ export interface Database {
         };
         Insert: {
           id?: number;
-          provider?: "ollama" | "deepseek";
+          provider?: "ollama" | "deepseek" | "openai";
           model: string;
           temperature?: number;
           num_predict?: number;
@@ -311,7 +311,7 @@ export interface Database {
           updated_at?: string;
         };
         Update: {
-          provider?: "ollama" | "deepseek";
+          provider?: "ollama" | "deepseek" | "openai";
           model?: string;
           temperature?: number;
           num_predict?: number;

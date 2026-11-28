@@ -69,7 +69,7 @@ export const tokenUsageSchema = z.strictObject({
 });
 
 export const agentMetadataSchema = z.strictObject({
-  provider: z.enum(["ollama", "deepseek"]),
+  provider: z.enum(["ollama", "deepseek", "openai"]),
   model: z.string().min(1),
   elapsedSeconds: z.number().nonnegative(),
   toolIterations: z.number().int().nonnegative(),

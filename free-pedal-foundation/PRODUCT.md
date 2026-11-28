@@ -15,8 +15,8 @@ Primary users arrive to understand training load, prepare a realistic week, and 
 - USER conversations use a personal rider profile; ADMIN conversations require an owned test profile.
 - Password, role, and active-state changes revoke all refresh sessions; direct privileged table writes are restricted to server-side RPCs.
 - Password-reset audits are durable pending/completed/failed records, and assistant settings updates are atomic with their audit entry.
-- Ollama and DeepSeek are selectable AI providers; Ollama remains the default and each provider keeps its own model setting semantics.
-- DeepSeek and Supabase credentials remain server-side. Provider failures return safe errors without exposing keys or upstream response bodies.
+- Ollama, DeepSeek, and generic OpenAI-compatible providers such as OpenCode are selectable; Ollama remains the default and each provider keeps its own model setting semantics.
+- AI provider and Supabase credentials remain server-side. Provider failures return safe errors without exposing keys or upstream response bodies.
 
 ## Cost and operational boundaries
 

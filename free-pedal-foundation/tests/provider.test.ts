@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   ollamaChat: vi.fn(),
   ollamaListModels: vi.fn(),
-  deepseekChat: vi.fn(),
-  deepseekListModels: vi.fn(),
+  compatibleChat: vi.fn(),
+  compatibleListModels: vi.fn(),
 }));
 
 vi.mock("@/lib/ai/ollama", () => ({
@@ -18,14 +18,21 @@ vi.mock("@/lib/ai/ollama", () => ({
   },
 }));
 
-vi.mock("@/lib/ai/deepseek", () => ({
-  DeepSeekClient: class {
-    readonly config: { timeoutMs: number };
-    constructor(config: { timeoutMs?: number } = {}) {
-      this.config = { timeoutMs: config.timeoutMs ?? 60000 };
+vi.mock("@/lib/ai/openai-compatible", () => ({
+  getOpenAICompatibleConfig: (provider: "deepseek" | "openai") => ({
+    provider,
+    apiKey: "test-key",
+    baseUrl: "https://provider.test",
+    defaultModel: provider === "openai" ? "beam-free" : "deepseek-flash",
+    timeoutMs: 60000,
+  }),
+  OpenAICompatibleClient: class {
+    readonly config: { provider: "deepseek" | "openai"; timeoutMs: number };
+    constructor(config: { provider: "deepseek" | "openai"; timeoutMs: number }) {
+      this.config = config;
     }
-    chat(input: unknown) { return mocks.deepseekChat(input); }
-    listModels(signal?: AbortSignal) { return mocks.deepseekListModels(signal); }
+    chat(input: unknown) { return mocks.compatibleChat(input); }
+    listModels(signal?: AbortSignal) { return mocks.compatibleListModels(signal); }
   },
 }));
 
@@ -45,6 +52,12 @@ describe("AI provider factory", () => {
   it("selects DeepSeek and forwards a health-check timeout", () => {
     const client = createAIProvider({ provider: "deepseek", model: "deepseek-flash" }, { timeoutMs: 3000 });
     expect(client.provider).toBe("deepseek");
+    expect(client.timeoutMs).toBe(3000);
+  });
+
+  it("selects the generic OpenAI-compatible provider for OpenCode", () => {
+    const client = createAIProvider({ provider: "openai", model: "beam-free" }, { timeoutMs: 3000 });
+    expect(client.provider).toBe("openai");
     expect(client.timeoutMs).toBe(3000);
   });
 
@@ -83,20 +96,22 @@ describe("AI provider factory", () => {
     });
   });
 
-  it("delegates DeepSeek chat and model listing unchanged", async () => {
-    const input = { model: "deepseek-flash", temperature: 0, messages: [{ role: "user" as const, content: "hi" }] };
+  it("delegates OpenAI-compatible chat and model listing unchanged", async () => {
+    const input = { model: "beam-free", temperature: 0, messages: [{ role: "user" as const, content: "hi" }] };
     const expected = { message: { role: "assistant" as const, content: "ok" }, usage: { promptTokens: 1, completionTokens: 1 } };
-    mocks.deepseekChat.mockResolvedValue(expected);
-    mocks.deepseekListModels.mockResolvedValue(["deepseek-flash"]);
-    const client = createAIProvider({ provider: "deepseek", model: "deepseek-flash" });
+    mocks.compatibleChat.mockResolvedValue(expected);
+    mocks.compatibleListModels.mockResolvedValue(["beam-free"]);
+    const client = createAIProvider({ provider: "openai", model: "beam-free" });
     await expect(client.chat(input)).resolves.toEqual(expected);
-    await expect(client.listModels()).resolves.toEqual(["deepseek-flash"]);
-    expect(mocks.deepseekChat).toHaveBeenCalledWith(input);
+    await expect(client.listModels()).resolves.toEqual(["beam-free"]);
+    expect(mocks.compatibleChat).toHaveBeenCalledWith(input);
   });
 
-  it("uses exact DeepSeek model IDs and retains Ollama tag matching", () => {
+  it("uses exact OpenAI-compatible model IDs and retains Ollama tag matching", () => {
     expect(isModelAvailable("llama3.1", ["llama3.1:latest"], "ollama")).toBe(true);
     expect(isModelAvailable("deepseek-flash", ["deepseek-flash"], "deepseek")).toBe(true);
     expect(isModelAvailable("deepseek", ["deepseek-flash"], "deepseek")).toBe(false);
+    expect(isModelAvailable("beam-free", ["beam-free"], "openai")).toBe(true);
+    expect(isModelAvailable("beam", ["beam-free"], "openai")).toBe(false);
   });
 });

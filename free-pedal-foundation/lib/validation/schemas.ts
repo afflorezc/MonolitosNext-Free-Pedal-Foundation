@@ -153,7 +153,7 @@ export const adminPasswordResetSchema = z.strictObject({
 });
 
 export const assistantSettingsUpdateSchema = z.strictObject({
-  provider: z.enum(["ollama", "deepseek"]),
+  provider: z.enum(["ollama", "deepseek", "openai"]),
   model: z.string().trim().min(1).max(80),
   temperature: z.number().min(0).max(2),
   numPredict: z.number().int().min(1).max(8192),

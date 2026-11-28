@@ -69,6 +69,7 @@ export function AssistantSettingsForm({ settings }: { settings: AssistantSetting
           <select id="assistant-provider" value={provider} onChange={(event) => changeProvider(event.target.value as AIProvider)} className={inputClass}>
             <option value="ollama">Ollama</option>
             <option value="deepseek">DeepSeek</option>
+            <option value="openai">OpenCode / OpenAI-compatible</option>
           </select>
         </div>
         <div>
@@ -88,12 +89,12 @@ export function AssistantSettingsForm({ settings }: { settings: AssistantSetting
         <div>
           <label htmlFor="assistant-predict" className="mb-2 block text-sm font-bold">Máximo de tokens</label>
           <input id="assistant-predict" type="number" min="1" max="8192" required value={numPredict} onChange={(event) => setNumPredict(event.target.value)} className={inputClass} />
-          <p className="mt-2 text-xs text-muted">Ollama: num_predict. DeepSeek: max_tokens.</p>
+          <p className="mt-2 text-xs text-muted">Ollama: num_predict. DeepSeek y OpenAI-compatible: max_tokens.</p>
         </div>
         <div>
           <label htmlFor="assistant-context" className="mb-2 block text-sm font-bold">Contexto (Ollama)</label>
-          <input id="assistant-context" type="number" min="512" max="32768" required disabled={provider === "deepseek"} value={numCtx} onChange={(event) => setNumCtx(event.target.value)} className={`${inputClass} disabled:bg-canvas disabled:text-muted`} />
-          <p className="mt-2 text-xs text-muted">DeepSeek administra su propia ventana de contexto.</p>
+          <input id="assistant-context" type="number" min="512" max="32768" required disabled={provider !== "ollama"} value={numCtx} onChange={(event) => setNumCtx(event.target.value)} className={`${inputClass} disabled:bg-canvas disabled:text-muted`} />
+          <p className="mt-2 text-xs text-muted">Los proveedores OpenAI-compatible administran su propia ventana de contexto.</p>
         </div>
       </div>
       <div>

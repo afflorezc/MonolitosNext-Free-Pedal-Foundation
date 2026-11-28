@@ -1,5 +1,8 @@
 import { OllamaClient } from "@/lib/ai/ollama";
-import { DeepSeekClient } from "@/lib/ai/deepseek";
+import {
+  OpenAICompatibleClient,
+  getOpenAICompatibleConfig,
+} from "@/lib/ai/openai-compatible";
 import type {
   AIProvider,
   AIProviderClient,
@@ -70,10 +73,12 @@ class OllamaProvider implements AIProviderClient {
   }
 }
 
-class DeepSeekProvider implements AIProviderClient {
-  readonly provider = "deepseek" as const;
+class OpenAICompatibleProvider implements AIProviderClient {
+  readonly provider: "deepseek" | "openai";
 
-  constructor(private readonly client: DeepSeekClient) {}
+  constructor(private readonly client: OpenAICompatibleClient) {
+    this.provider = client.config.provider;
+  }
 
   get timeoutMs(): number {
     return this.client.config.timeoutMs;
@@ -92,15 +97,19 @@ export function createAIProvider(
   settings: Pick<AssistantSettings, "provider" | "model">,
   options: ProviderFactoryOptions = {},
 ): AIProviderClient {
-  const config = options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs };
-  if (settings.provider === "deepseek") {
-    return new DeepSeekProvider(new DeepSeekClient(config));
+  if (settings.provider === "deepseek" || settings.provider === "openai") {
+    const config = getOpenAICompatibleConfig(settings.provider);
+    return new OpenAICompatibleProvider(new OpenAICompatibleClient({
+      ...config,
+      ...(options.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : {}),
+    }));
   }
+  const config = options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs };
   return new OllamaProvider(new OllamaClient(config));
 }
 
 export function isModelAvailable(model: string, models: string[], provider?: AIProvider): boolean {
-  if (provider === "deepseek") return models.includes(model);
+  if (provider === "deepseek" || provider === "openai") return models.includes(model);
   return models.some((name) => name === model || (!model.includes(":") && name.startsWith(`${model}:`)));
 }
 

@@ -59,6 +59,20 @@ describe("provider-agnostic coach agent", () => {
     expect(toMessageMetadata(response)).toMatchObject({ provider: "deepseek", model: "deepseek-flash" });
   });
 
+  it("records the generic OpenAI-compatible provider in metadata", async () => {
+    const chat = vi.fn<(input: ProviderChatInput) => Promise<ProviderChatResult>>()
+      .mockResolvedValueOnce(result({ role: "assistant", content: "Listo" }))
+      .mockResolvedValueOnce(result({ role: "assistant", content: JSON.stringify(structured) }));
+    const response = await runCoachAgent({
+      history: [],
+      message: "¿Cómo entreno base?",
+      settings: { ...settings, provider: "openai", model: "beam-free" },
+      client: fakeClient(chat),
+    });
+    expect(response.meta).toMatchObject({ provider: "openai", model: "beam-free" });
+    expect(toMessageMetadata(response)).toMatchObject({ provider: "openai", model: "beam-free" });
+  });
+
   it("keeps an in-scope response when the classifier omits confidence", async () => {
     const chat = vi.fn<(input: ProviderChatInput) => Promise<ProviderChatResult>>()
       .mockResolvedValueOnce(result({ role: "assistant", content: '{"in_scope":true,"category":"entrenamiento"}' }))

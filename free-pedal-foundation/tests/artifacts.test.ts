@@ -124,6 +124,10 @@ describe("assistant artifacts", () => {
       provider: "deepseek",
       model: "deepseek-flash",
     });
+    expect(normalizeMessageMetadata({ provider: "openai", model: "beam-free" })).toEqual({
+      provider: "openai",
+      model: "beam-free",
+    });
     expect(normalizeMessageMetadata({
       model: "llama3.1",
       artifactVersion: 1,

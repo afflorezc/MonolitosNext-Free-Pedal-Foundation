@@ -49,7 +49,7 @@ beforeEach(() => {
   mocks.requireAdmin.mockResolvedValue({ id: "admin-1" });
   mocks.getAssistantSettings.mockResolvedValue({ provider: "ollama", model: "llama3.1" });
   mocks.createAIProvider.mockReturnValue({ listModels: mocks.listModels });
-  mocks.listModels.mockResolvedValue(["llama3.1:latest", "deepseek-flash"]);
+  mocks.listModels.mockResolvedValue(["llama3.1:latest", "deepseek-flash", "beam-free"]);
   mocks.isModelAvailable.mockReturnValue(true);
   mocks.rpc.mockResolvedValue({ data: { id: 1, ...input }, error: null });
 });
@@ -68,7 +68,7 @@ describe("PUT /api/admin/assistant", () => {
     const response = await PUT(request({ ...input, provider: "deepseek", model: "deepseek-flash" }));
     expect(response.status).toBe(200);
     expect(mocks.createAIProvider).toHaveBeenCalledWith({ provider: "deepseek", model: "deepseek-flash" });
-    expect(mocks.isModelAvailable).toHaveBeenCalledWith("deepseek-flash", ["llama3.1:latest", "deepseek-flash"], "deepseek");
+    expect(mocks.isModelAvailable).toHaveBeenCalledWith("deepseek-flash", ["llama3.1:latest", "deepseek-flash", "beam-free"], "deepseek");
     expect(mocks.rpc).toHaveBeenCalledWith("admin_update_assistant_settings_rpc", expect.objectContaining({
       p_values: expect.objectContaining({ provider: "deepseek", model: "deepseek-flash" }),
     }));
@@ -82,11 +82,20 @@ describe("PUT /api/admin/assistant", () => {
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
 
-  it("rejects provider-incompatible model syntax before contacting a provider", async () => {
-    const response = await PUT(request({ ...input, provider: "deepseek", model: "llama3.1" }));
-    expect(response.status).toBe(400);
-    expect(await response.json()).toMatchObject({ error: { code: "VALIDATION_ERROR" } });
-    expect(mocks.createAIProvider).not.toHaveBeenCalled();
+  it("validates an OpenCode model against the OpenAI-compatible provider", async () => {
+    const response = await PUT(request({ ...input, provider: "openai", model: "beam-free" }));
+    expect(response.status).toBe(200);
+    expect(mocks.createAIProvider).toHaveBeenCalledWith({ provider: "openai", model: "beam-free" });
+    expect(mocks.isModelAvailable).toHaveBeenCalledWith("beam-free", ["llama3.1:latest", "deepseek-flash", "beam-free"], "openai");
+    expect(mocks.rpc).toHaveBeenCalledWith("admin_update_assistant_settings_rpc", expect.objectContaining({
+      p_values: expect.objectContaining({ provider: "openai", model: "beam-free" }),
+    }));
+  });
+
+  it("accepts arbitrary OpenAI-compatible model IDs at the schema boundary", async () => {
+    const response = await PUT(request({ ...input, provider: "deepseek", model: "custom-model" }));
+    expect(response.status).toBe(200);
+    expect(mocks.createAIProvider).toHaveBeenCalledWith({ provider: "deepseek", model: "custom-model" });
   });
 
   it("returns safe typed DeepSeek configuration errors", async () => {

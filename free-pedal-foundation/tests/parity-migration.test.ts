@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 const sql = readFileSync(new URL("../supabase/migrations/20261128100000_python_parity.sql", import.meta.url), "utf8");
 const providerMigration = readFileSync(new URL("../supabase/migrations/20261128120000_ai_provider_deepseek.sql", import.meta.url), "utf8");
+const openaiProviderMigration = readFileSync(new URL("../supabase/migrations/20261128130000_openai_compatible_provider.sql", import.meta.url), "utf8");
 const auditTest = readFileSync(new URL("../supabase/tests/admin_audit_atomic.sql", import.meta.url), "utf8");
 const assistantAuditTest = readFileSync(new URL("../supabase/tests/assistant_settings_audit_atomic.sql", import.meta.url), "utf8");
 
@@ -56,6 +57,13 @@ describe("Python parity migration", () => {
     expect(providerMigration).toContain("v_provider not in ('ollama', 'deepseek')");
     expect(providerMigration).toContain("v_model !~ '^deepseek-[a-z0-9][a-z0-9._-]*$'");
     expect(providerMigration).toContain("provider = v_provider");
+  });
+
+  it("adds the generic OpenAI-compatible provider without restricting model IDs", () => {
+    expect(openaiProviderMigration).toContain("check (provider in ('ollama', 'deepseek', 'openai'))");
+    expect(openaiProviderMigration).toContain("v_provider not in ('ollama', 'deepseek', 'openai')");
+    expect(openaiProviderMigration).not.toContain("v_model !~");
+    expect(openaiProviderMigration).toContain("provider = v_provider");
   });
 
   it("includes a failure-injection assertion for atomic audit rollback", () => {

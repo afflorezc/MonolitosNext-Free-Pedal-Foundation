@@ -28,15 +28,42 @@ export class OllamaError extends AppError {
   }
 }
 
-export class DeepSeekError extends AppError {
+export class OpenAICompatibleError extends AppError {
+  constructor(
+    message = "No se pudo obtener una respuesta del proveedor compatible con OpenAI.",
+    status = 502,
+    code = "OPENAI_UNAVAILABLE",
+    details?: unknown,
+    public readonly upstreamStatus?: number,
+  ) {
+    super(message, status, code, details);
+    this.name = "OpenAICompatibleError";
+  }
+}
+
+export class DeepSeekError extends OpenAICompatibleError {
   constructor(
     message = "No se pudo obtener una respuesta de DeepSeek.",
     status = 502,
     code = "DEEPSEEK_UNAVAILABLE",
     details?: unknown,
+    upstreamStatus?: number,
   ) {
-    super(message, status, code, details);
+    super(message, status, code, details, upstreamStatus);
     this.name = "DeepSeekError";
+  }
+}
+
+export class OpenAIError extends OpenAICompatibleError {
+  constructor(
+    message = "No se pudo obtener una respuesta del proveedor compatible con OpenAI.",
+    status = 502,
+    code = "OPENAI_UNAVAILABLE",
+    details?: unknown,
+    upstreamStatus?: number,
+  ) {
+    super(message, status, code, details, upstreamStatus);
+    this.name = "OpenAIError";
   }
 }
 
