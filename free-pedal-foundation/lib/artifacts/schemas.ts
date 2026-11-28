@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isValidTimeZone } from "@/lib/calendar/dates";
+import { structuredCoachResponseSchema } from "@/lib/ai/schemas";
 
 export const ARTIFACT_SCHEMA_VERSION = 1 as const;
 
@@ -158,6 +159,7 @@ export const metadataBaseSchema = z
       )
       .max(12)
       .optional(),
+    provider: z.enum(["ollama", "deepseek"]).optional(),
     model: z.string().min(1).max(120).optional(),
     elapsedSeconds: z.number().nonnegative().optional(),
     toolIterations: z.number().int().nonnegative().optional(),
@@ -169,6 +171,7 @@ export const metadataBaseSchema = z
       .optional(),
     artifactVersion: z.unknown().optional(),
     artifacts: z.unknown().optional(),
+    structured: structuredCoachResponseSchema.optional(),
   })
   .passthrough();
 

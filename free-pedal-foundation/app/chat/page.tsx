@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { ConversationManager } from "@/components/conversation-manager";
 import { requireActiveUserPage } from "@/lib/auth/dal";
 import { listConversations } from "@/lib/data/conversations";
+import { listTestProfiles } from "@/lib/data/profiles";
 
 export const metadata: Metadata = { title: "Conversaciones" };
 
@@ -19,5 +20,6 @@ async function ChatContent() {
   await connection();
   const user = await requireActiveUserPage();
   const conversations = await listConversations(user.id);
-  return <ConversationManager user={user} initialConversations={conversations} />;
+  const testProfiles = user.role === "ADMIN" ? await listTestProfiles(user.id) : [];
+  return <ConversationManager user={user} initialConversations={conversations} testProfiles={testProfiles} />;
 }

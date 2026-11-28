@@ -1,8 +1,8 @@
-import type { Tool } from "ollama";
+import type { ProviderTool } from "@/lib/ai/contracts";
 import { z } from "zod";
 import { addDaysToDateOnly, startOfWeek } from "@/lib/calendar/dates";
 
-const normalizedLevel = z.string().trim().toLowerCase().pipe(z.enum(["principiante", "intermedio", "avanzado"]));
+const normalizedLevel = z.string().trim().toLowerCase().pipe(z.enum(["principiante", "intermedio", "avanzado", "experto"]));
 const normalizedGoal = z.string().trim().toLowerCase().pipe(z.enum(["resistencia", "potencia", "velocidad", "fondo", "general"]));
 
 export const powerZonesInputSchema = z.strictObject({
@@ -68,7 +68,7 @@ const DISTRIBUTION: Record<number, number[]> = {
   6: [1, 2, 3, 4, 5, 6],
   7: [0, 1, 2, 3, 4, 5, 6],
 };
-const LEVEL_FACTOR = { principiante: 0.8, intermedio: 1, avanzado: 1.2 } as const;
+const LEVEL_FACTOR = { principiante: 0.8, intermedio: 1, avanzado: 1.2, experto: 1.35 } as const;
 const DURATION_FACTOR: Record<string, number> = {
   Z1: 0.7,
   Z2: 1,
@@ -140,7 +140,7 @@ export function calculateTss(input: z.infer<typeof tssInputSchema>) {
 
 export function generateWeeklyPlan(input: z.infer<typeof weeklyPlanInputSchema>) {
   const parsed = weeklyPlanInputSchema.parse(input);
-  const defaultHours = { principiante: 4, intermedio: 6, avanzado: 8 } as const;
+  const defaultHours = { principiante: 4, intermedio: 6, avanzado: 8, experto: 10 } as const;
   const hours = parsed.horasSemanales ?? defaultHours[parsed.nivel];
   const weekStart = parsed.weekStart ? startOfWeek(parsed.weekStart) : null;
   const base = (hours * 60 / parsed.diasDisponibles) * LEVEL_FACTOR[parsed.nivel];
@@ -211,7 +211,7 @@ const tssParameters = {
 const weeklyPlanParameters = {
   type: "object",
   properties: {
-    nivel: { type: "string", enum: ["principiante", "intermedio", "avanzado"] },
+    nivel: { type: "string", enum: ["principiante", "intermedio", "avanzado", "experto"] },
     dias_disponibles: { type: "integer", minimum: 1, maximum: 7 },
     objetivo: { type: "string", enum: ["resistencia", "potencia", "velocidad", "fondo", "general"] },
     horas_semanales: { type: "number", minimum: 1, maximum: 30 },
@@ -245,7 +245,7 @@ export const TOOL_SPECS = [
       parameters: weeklyPlanParameters,
     },
   },
-] satisfies Tool[];
+] satisfies ProviderTool[];
 
 export function executeTool(name: string, input: unknown): Record<string, unknown> {
   const raw = z.record(z.string(), z.unknown()).safeParse(input);

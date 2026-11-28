@@ -1,13 +1,13 @@
 # Free Pedal
 
-A Spanish-language cycling coach built with Next.js 16, React 19, Supabase, and Ollama. The app combines persistent conversations with deterministic power-zone, TSS, and weekly-plan calculations, rich assistant artifacts, and a saved training calendar.
+A Spanish-language cycling coach built with Next.js 16, React 19, Supabase, and a provider-abstracted AI runtime with Ollama and DeepSeek. It includes rider onboarding/profiles, persistent structured conversations, rich assistant artifacts, a training calendar, deterministic tools, and a complete admin surface.
 
 ## Stack
 
 - Next.js 16 App Router and Route Handlers
 - React 19, TypeScript, Tailwind CSS 4
 - Supabase Auth/PostgreSQL with cookie sessions and RLS
-- Ollama, server-side only
+- Ollama and DeepSeek behind a server-only provider abstraction
 - Zod validation
 - Recharts, dynamically loaded for chart artifacts
 - Vitest and Playwright/axe
@@ -26,21 +26,26 @@ A Spanish-language cycling coach built with Next.js 16, React 19, Supabase, and 
    cp .env.example .env.local
    ```
 
-3. Create a Supabase project and apply the migrations in order:
+3. Apply migrations in order:
 
    ```text
    supabase/migrations/20261127000000_init_free_pedal.sql
    supabase/migrations/20261127130000_training_sessions.sql
+   supabase/migrations/20261128100000_python_parity.sql
+   supabase/migrations/20261128110000_fix_admin_user_role_cast.sql
+   supabase/migrations/20261128120000_ai_provider_deepseek.sql
    ```
 
 4. Configure Supabase Auth allowed URLs, including `http://localhost:3000`.
 
-5. Start Ollama and pull the model seeded in `assistant_settings` (`llama3.1` by default):
+5. Keep Ollama as the default provider, or configure DeepSeek:
 
    ```bash
    ollama pull llama3.1
    ollama serve
    ```
+
+   For DeepSeek, set `DEEPSEEK_API_KEY` in `.env.local`. `DEEPSEEK_BASE_URL` defaults to `https://api.deepseek.com`, and `DEEPSEEK_MODEL` defaults to `deepseek-flash`. Select the provider and its model in `/admin/assistant`; switching providers suggests a default model but never changes the saved model silently.
 
 6. Start Next.js:
 
@@ -50,125 +55,128 @@ A Spanish-language cycling coach built with Next.js 16, React 19, Supabase, and 
 
 Open `http://localhost:3000`.
 
-## Environment
+## Optional seed
 
-| Variable | Purpose |
-| --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL. |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public anonymous key; RLS protects data. |
-| `SUPABASE_SERVICE_ROLE_KEY` | Server-only key for the atomic chat-turn RPC. |
-| `OLLAMA_BASE_URL` | Server-side Ollama URL. |
-| `OLLAMA_TIMEOUT` | Request timeout in milliseconds. |
-| `OLLAMA_NUM_CTX` | Context window size. |
-| `OLLAMA_NUM_PREDICT` | Maximum generated tokens. |
-| `OLLAMA_THINK` | `true` or `false` for compatible models. |
-| `OLLAMA_KEEP_ALIVE` | How long the model stays loaded. |
+The seed is manual and idempotent. It requires explicit passwords and never runs automatically:
 
-Build, lint, typecheck, and unit tests do not require live credentials.
+```bash
+SEED_ADMIN_PASSWORD='...' \
+SEED_USER_PASSWORD='...' \
+npm run seed
+```
+
+It creates or reuses a demo ADMIN, two USER accounts, personal/test rider profiles, and assistant settings. Do not use real credentials.
 
 ## Pages
 
-- `/` — landing page with local cycling imagery and a labeled synthetic product preview.
-- `/login`, `/register` — authentication.
-- `/chat` — conversation list.
-- `/chat/[id]` — rich assistant conversation.
-- `/calendar` — saved training sessions, week navigation, agenda/grid, editing, status, and notes.
+- `/` — landing page with local cycling imagery and a labeled synthetic preview.
+- `/login`, `/register` — authentication; registration continues to onboarding.
+- `/onboarding`, `/profile` — rider setup and editing.
+- `/chat`, `/chat/[id]` — structured, artifact-rich conversations.
+- `/calendar` — saved training sessions and week planning.
 - `/tools` — deterministic FTP-zone, TSS, and weekly-plan calculators.
+- `/admin`, `/admin/users`, `/admin/test-profiles` — administration.
+- `/admin/assistant`, `/admin/stats`, `/admin/audit` — runtime, aggregates, and audit history.
 
-## Rich assistant artifacts
+## Domain model
 
-Assistant prose remains Markdown. Validated deterministic tool results are also persisted in `messages.metadata.artifacts` and rendered as:
+- `rider_profiles`: personal/test profiles, FTP state, equipment, preferences, onboarding.
+- `conversations`: profile snapshot, real/test flag, status, incremental summary, model, message count.
+- `messages`: sequence, structured coach response, scope, tool calls, usage, legacy metadata/artifacts.
+- `training_sessions`: editable calendar state with idempotent `source_key`.
+- `assistant_settings`: provider, provider-specific model, temperature, token/context limits, prompts, scope/summary controls.
+- `admin_audit_log`: sensitive admin actions.
 
-- `metric_grid`
-- `chart` (`bar`, `line`, or `area`)
-- `data_table`
-- `checklist`
-- `calendar_plan`
+The parity migration also adds owner/admin RLS and an admin-only `admin_stats(group, days)` aggregate function.
 
-Every artifact has `schemaVersion`, stable `id`, `title`, and `source`. Invalid or legacy metadata fails closed to prose. Charts expose an accessible name, description, and equivalent data table. Recharts is loaded only when a chart is rendered.
+## Agent flow
 
-Ollama never authors arbitrary HTML, SVG, or artifact JSON.
+1. Classify scope with the configured prompt.
+2. Load profile snapshot, summary, and recent messages.
+3. Run deterministic cycling tools with a bounded loop.
+4. Synthesize a validated structured coach response.
+5. Render Markdown plus artifacts.
+6. Atomically persist sequence, structured data, scope, tools, usage, and metadata.
+7. Incrementally update the conversation summary at trigger boundaries; summary failure never discards the saved turn.
 
-## Calendar persistence
+AI providers never author arbitrary HTML, SVG, or artifact JSON. DeepSeek requests use non-streaming chat completions, function calling, JSON mode, disabled thinking, bounded timeouts, and cancellation.
 
-`training_sessions` stores editable calendar state separately from immutable message artifact snapshots.
-
-Key properties:
-
-- Owner/active-profile RLS.
-- `UNIQUE (user_id, source_key)` for idempotent plan saves.
-- `(user_id, session_date)` index.
-- Date-only `YYYY-MM-DD` values.
-- Monday-based weeks and explicit IANA time zone.
-- Conversation cascade and source-message `SET NULL`.
-
-Routes:
+## API highlights
 
 ```text
-GET    /api/calendar?week=YYYY-MM-DD
-POST   /api/plans/save
-PATCH  /api/calendar/[id]
-DELETE /api/calendar/[id]
-POST   /api/tools/calculate
+PATCH /api/auth/password
+GET/PUT/PATCH /api/profile/me
+POST /api/profile/me/onboarding
+
+GET/POST /api/admin/users
+GET/PATCH /api/admin/users/[id]
+POST /api/admin/users/[id]/reset-password
+
+GET/POST /api/admin/test-profiles
+POST /api/admin/test-profiles/import
+GET/PATCH/DELETE /api/admin/test-profiles/[id]
+POST /api/admin/test-profiles/[id]/duplicate
+
+GET/PUT /api/admin/assistant
+GET /api/admin/audit-log
+GET /api/admin/stats/[group]
 ```
 
-## Request limits and rate limiting
+## Security behavior
 
-- JSON request bodies are capped at 64 KiB by `readJson`, using both `Content-Length` and streamed byte counts. Oversized bodies return `413 PAYLOAD_TOO_LARGE` before schema parsing.
-- Message POST uses an in-memory per-user fixed window of 10 requests per 60 seconds and at most 2 concurrent requests. Limited requests return `429` with `Retry-After`.
-- This limiter is per process/instance. Production should add a distributed rate/spend budget shared across instances.
+- Password changes, admin password resets, role changes, and active-state changes revoke all refresh sessions through Supabase Admin API with `global` scope.
+- Revocation by user ID uses an admin-generated magic link, server-side verification, and the resulting JWT; it does not delete the user or change their password.
+- The current client receives local sign-out when its own session is revoked. Existing access-token JWTs remain valid until expiry.
+- Personal profiles cannot be deleted. New conversations require an owned profile, matching role/kind, and a matching snapshot.
+- Direct authenticated writes are revoked for messages, rider profiles, and audit logs. User/test-profile admin mutations and audit inserts run in transactional service-role RPCs.
+- Assistant settings updates use a transactional RPC with server-side provider/model/range/prompt validation and an atomic audit insert; direct authenticated UPDATE is revoked.
+- `DEEPSEEK_API_KEY` is server-only and is never returned by settings, health, logs, or API errors. DeepSeek errors are mapped to safe typed codes for authentication, rate limits, timeouts, and upstream failures.
+- Choosing DeepSeek sends prompts, recent conversation context, profile snapshots, and tool results to the configured DeepSeek endpoint. Use Ollama when that data must remain on a self-hosted runtime, and review the provider/data policy before enabling it.
+- Password resets use a durable audit outbox: a `pending` row is written before the Auth mutation, then finalized as `completed` or `failed`. If finalization fails after Auth succeeds, the pending row remains visible for reconciliation and the API returns `AUDIT_FINALIZATION_FAILED`.
+- Conversation owners can directly update only `title` and `status`; model, snapshot, counters, summary, and test flags are immutable.
+- The seed creates missing records only and never overwrites existing role, active state, completed profiles, assistant settings, or an existing ADMIN default test-profile selection.
 
-## Architecture
+## Request and spend limits
 
-- `app/api/`: auth, conversations/messages, calendar, plans, and tools Route Handlers.
-- `lib/artifacts/`: contracts, validation, deterministic builders, and safe metadata normalization.
-- `lib/calendar/`: date-only arithmetic and timezone helpers.
-- `lib/data/`: Supabase queries for conversations, messages, and training sessions.
-- `lib/ai/`: prompts, scope validation, deterministic tools, and bounded tool loop.
-- `components/artifacts/`: accessible artifact renderers.
-- `components/calendar/`: week grid, mobile agenda, and session dialog.
-- `components/tools/`: deterministic calculator workspace.
-- `proxy.ts`: Supabase session refresh; Next.js 16 uses `proxy.ts` instead of `middleware.ts`.
+- JSON bodies are capped at 64 KiB; oversized requests return `413`.
+- Message POST allows 10 requests per user per 60 seconds and 2 concurrent requests.
+- `429` responses include `Retry-After`.
+- The limiter is per process/instance; production needs a distributed implementation.
 
-The browser never receives a service-role key or direct Ollama access. Chat history is loaded from Supabase using the latest 200 messages. Assistant model and temperature come from `assistant_settings`.
+### Paid-provider cost controls
+
+Paid providers bill input and output tokens. A chat turn can make up to eight agent model calls: scope classification with a retry, the bounded tool loop, structured synthesis, and a repair attempt. Tool-result messages, retries, and repair prompts also consume tokens. Incremental summary generation can add one model call every 12 messages and sits outside the eight-call agent budget.
+
+Request and concurrency limits are not monetary spend caps. Operators must configure monetary spend limits separately and use provider budgets or alerts where available.
+
+DeepSeek operator checklist:
+
+1. Monitor provider usage and spend regularly; investigate unexpected growth before it reaches quota.
+2. Set a monetary spend limit and budget alerts where the provider offers them.
+3. Cap `Máximo de tokens` in `/admin/assistant` (`num_predict` for Ollama, `max_tokens` for DeepSeek).
+4. Keep the per-user rate/concurrency limits enabled and move them to a distributed limiter in production.
+5. If quota is exhausted, disable the assistant or switch providers instead of allowing unrestricted retries.
+
+Consult the [official DeepSeek documentation](https://api-docs.deepseek.com/) for current pricing and usage details; this project does not assume provider-specific billing features.
 
 ## Verification
-
-Run in this order:
 
 ```bash
 npm run lint
 npm run typecheck
 npm test
 npm run build
+npm run test:e2e
 git diff --check
 bash -n supabase/tests/chat_turn_concurrency.sh
 ```
 
-Unit tests cover deterministic tools, artifact schemas/builders, malformed metadata fallback, calendar dates, validation, message idempotency, history ordering, and agent bounds.
+Unit tests cover deterministic tools, artifact contracts, profile/FTP derivation, summary logic, admin rules, stats mappings, seed preservation, session revocation, structured repair, provider selection, DeepSeek mapping/errors/cancellation, provider-aware settings, health, schemas, idempotency, and request limits.
 
-### Playwright
+Playwright starts local production servers with preview enabled and disabled. It covers landing, long strings, rich chat, calendar, tools, onboarding, profile, test profiles, admin users/provider-settings/stats/audit, accessibility, reduced motion, and preview guards without remote Supabase, Ollama, or DeepSeek calls.
 
-```bash
-npx playwright install chromium
-npm run build
-E2E_PREVIEW=true E2E_PREVIEW_SECRET='local-secret' npm run test:e2e
-```
-
-Playwright starts local production servers on ports 3100 and 3101 and runs mobile (375), tablet (768), and desktop (1440) projects. The suite covers landing imagery/layout, long-string wrapping, rich chat fixtures, chart table fallback, follow-ups, idempotent plan saving, calendar editing, tools, preview guards, reduced motion, console errors, and axe serious/critical violations.
-
-`E2E_PREVIEW=true` plus a non-empty `E2E_PREVIEW_SECRET` and matching `x-e2e-preview-secret` request header are required for the test-only preview page and fixture API branches. The disabled server verifies real 404/401 behavior. Do not enable preview mode in production.
-
-### Supabase integration
-
-```bash
-DATABASE_URL='postgresql://...' \
-TEST_USER_ID='...' \
-supabase/tests/chat_turn_concurrency.sh
-```
-
-This requires a disposable database with the migrations applied and a role that can assume `service_role`.
+`E2E_PREVIEW=true`, `E2E_PREVIEW_SECRET`, and the `x-e2e-preview-secret` header are required for preview routes and fixture API branches. Never enable preview mode in production.
 
 ## Intentional deferred scope
 
-Strava/Garmin import, historical ride trends, drag-and-drop rescheduling, recurring plans, dark mode, admin tooling, and deployment are outside this iteration.
+Strava/Garmin import, historical ride trends, drag-and-drop rescheduling, recurring plans, dark mode, and deployment remain outside this iteration.

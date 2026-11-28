@@ -4,18 +4,22 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Brand } from "@/components/brand";
-import { CalendarIcon, ChatIcon, CloseIcon, MenuIcon, ToolsIcon } from "@/components/icons";
+import { CalendarIcon, ChatIcon, CloseIcon, MenuIcon, ShieldIcon, ToolsIcon, UserIcon } from "@/components/icons";
 import { apiRequest } from "@/lib/client/api";
 import type { SessionUser } from "@/lib/types";
 
-const navigation = [
+const baseNavigation = [
   { href: "/chat", label: "Chat", icon: ChatIcon },
   { href: "/calendar", label: "Calendario", icon: CalendarIcon },
   { href: "/tools", label: "Herramientas", icon: ToolsIcon },
+  { href: "/profile", label: "Perfil", icon: UserIcon },
 ];
 
 export function AppHeader({ user }: { user: SessionUser }) {
   const pathname = usePathname();
+  const navigation = user.role === "ADMIN"
+    ? [...baseNavigation, { href: "/admin", label: "Admin", icon: ShieldIcon }]
+    : baseNavigation;
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);

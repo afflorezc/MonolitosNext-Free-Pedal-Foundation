@@ -2,292 +2,207 @@
 
 ## 1. Estado verificado
 
-Estado funcional verificado por el equipo antes de esta iteración visual:
-
-- Supabase CLI está vinculado al proyecto **FreePedalFoundation**.
+- Supabase CLI está vinculado a **FreePedalFoundation**.
 - La migración base fue aplicada.
-- `.env.local` está configurado; no se documentan ni copian sus valores.
+- `.env.local` está configurado sin documentar secretos.
 - Existe un usuario `USER` de prueba.
-- Se verificaron login, listado de conversaciones y apertura del detalle.
-- Se aplicó la corrección de Next.js 16 mediante `connection()` en las páginas dinámicas.
-- El flujo principal utiliza Next.js App Router, Route Handlers, Supabase y Ollama del lado del servidor.
+- Se verificaron login, listado de conversaciones y detalle.
+- Next.js 16 usa `connection()` en páginas dinámicas.
+- La capa visual, artefactos, calendario, herramientas y límites de solicitud ya están implementados.
 
-Esta iteración agrega la capa visual, los artefactos enriquecidos, el calendario y las herramientas deterministas. La nueva migración `20261127130000_training_sessions.sql` queda versionada; su aplicación remota no se realiza en esta tarea.
+La migración de paridad `20261128100000_python_parity.sql` y la migración forward de proveedores `20261128120000_ai_provider_deepseek.sql` quedan versionadas en esta rama. **No se aplicaron remotamente ni se contactó Supabase, Ollama o DeepSeek durante esta tarea.**
 
-## 2. Arquitectura general
+## 2. Arquitectura
 
 ```text
-Navegador
-  ├─ Landing, auth y shell de aplicación
-  ├─ Chat con artefactos visuales
-  ├─ Calendario de sesiones
-  └─ Herramientas deterministas
-          │
-          ▼
-Next.js App Router / Route Handlers
+Next.js App Router
+  ├─ Server Components: páginas y datos iniciales
+  ├─ Route Handlers: APIs autenticadas
   ├─ Supabase Auth + PostgreSQL + RLS
-  └─ Ollama, exclusivamente desde el servidor
+  └─ AI provider factory (server-only)
+       ├─ Ollama
+       └─ DeepSeek
 ```
 
-Decisiones:
+- `backend/` y `origin/backend` se usan sólo como fuente de referencia.
+- Toda mutación valida sesión, rol, propiedad y esquema Zod.
+- El navegador no recibe service-role keys, API keys de proveedores ni acceso directo a Ollama o DeepSeek.
+- `lib/ai/contracts.ts` define mensajes, herramientas, formato JSON, uso y resultados compartidos; `lib/ai/provider.ts` selecciona el cliente configurado.
+- Las herramientas de entrenamiento son deterministas.
+- Los artefactos se guardan en `messages.metadata`; el estado editable del calendario vive en `training_sessions`.
 
-- Next.js 16, React 19, TypeScript y Tailwind CSS 4.
-- Supabase SSR para sesiones y acceso a datos.
-- RLS y validación de propiedad en el servidor.
-- Ollama no recibe ni devuelve HTML, SVG ni JSON arbitrario de artefactos.
-- Los cálculos de FTP, TSS y planes semanales son deterministas.
-- `backend/` se conserva como referencia y no forma parte de esta modificación.
+## 3. Modelo de datos de paridad
 
-## 3. Arquitectura visual
+### `rider_profiles`
 
-### 3.1 Tokens
+Campos personales/test, FTP medido/estimado/desconocido, confianza, peso, nivel y fuente, modalidad, objetivo, disponibilidad, horas/salidas, duración media, base de entrenamiento, experiencia, onboarding, limitaciones, equipamiento, preferencias y unidades.
 
-| Token | Valor |
-|---|---|
-| Canvas | `#F2F4ED` |
-| Paper | `#FCFDF9` |
-| Ink / pine | `#17352B` |
-| Signal | `#BD3F20` |
-| Sky | `#B8D8E5` |
-| Muted | `#52665D` |
-| Borde de control | `#7B8D83` |
-| Línea decorativa | `#CBD5C8` |
+Restricciones:
 
-La identidad conserva bosque, naranja y cielo. El contraste de texto principal es alto; el borde de control separa los componentes interactivos de las líneas meramente decorativas.
+- Una etiqueta única por dueño.
+- Un perfil personal y un perfil predeterminado por dueño.
+- Rangos FTP 50–2000 W, peso 30–200 kg, horas 1–40, días 1–7.
+- Trigger que crea “Mi perfil” para nuevos USER.
 
-### 3.2 Tipografía
+### `conversations`
 
-- **Archivo Variable** para cuerpo, navegación, formularios y datos.
-- **Barlow Condensed** para titulares de landing y numerales del calendario.
-- Escala UI: 14/16/18 px.
-- Escala de títulos de app: 24/30/36 px.
-- Titular de landing: 56/72 px.
-- Números tabulares para métricas y fechas.
+Extiende el modelo base con:
 
-### 3.3 App shell
+- `rider_profile_id` y `profile_snapshot`.
+- `is_test`, `status`, `summary`.
+- `summary_until_sequence`, `summary_updated_at`.
+- `model`, `message_count`, `last_message_at`.
 
-- Header compartido con Chat, Calendario y Herramientas.
-- Drawer móvil basado en `<dialog>` nativo, con cierre por Escape y retorno de foco.
-- Sidebar de conversaciones en pine para escritorio.
-- Prosa limitada a 65–75 caracteres; artefactos hasta 1120 px.
-- Mobile calendar en formato agenda; escritorio en tabla semanal.
-- Superficies planas, bordes de 1 px y sombras sólo para overlays.
+USER usa su perfil personal. ADMIN debe seleccionar un perfil de prueba propio. La creación guarda un snapshot completo del perfil.
 
-### 3.4 Landing e imágenes
+### `messages`
 
-- Hero con `next/image`, prioridad de carga y `sizes` explícitos.
-- Imagen de apoyo lazy-loaded.
-- Sección de prueba de producto con datos **sintéticos claramente rotulados**.
-- La imagen también se reutiliza en el shell de autenticación.
-- Las imágenes se sirven localmente desde `public/images/landing/`.
+Conserva `client_message_id`, `metadata` y artefactos. Agrega:
 
-## 4. Contrato de artefactos
+- `sequence` único por conversación.
+- `structured`, `scope`, `tool_calls`, `usage`.
 
-Cada artefacto incluye:
+`append_chat_turn` reemplaza al RPC base en la migración forward:
 
-```ts
-{
-  schemaVersion: 1,
-  id: string,
-  title: string,
-  source: string,
-  type: "metric_grid" | "chart" | "data_table" | "checklist" | "calendar_plan",
-  data: unknown
-}
+- Bloqueo por conversación.
+- Idempotencia por `client_message_id`.
+- Dos secuencias consecutivas.
+- Persistencia atómica de scope, structured, tools, usage y metadata.
+- Actualización de título, contador y fechas.
+
+### `assistant_settings`
+
+Incluye `provider` (`ollama` por defecto o `deepseek`), `model` específico del proveedor, `num_predict`, `num_ctx`, `scope_prompt`, `summary_prompt`, `scope_check` y `updated_by`. La migración forward sólo agrega el default si falta la fila y nunca sobrescribe una configuración existente.
+
+### `admin_audit_log`
+
+Registra acciones sensibles con admin, acción, target y detalles JSON.
+
+### `admin_stats`
+
+Función SQL `admin_stats(group, days)` con `security definer` y validación ADMIN. Devuelve agregados de usuarios, perfiles, conversaciones, mensajes y alcance sin texto privado.
+
+## 4. Perfiles y onboarding
+
+- Derivación determinista de horas semanales, nivel y rango FTP.
+- Bases de entrenamiento: potencia, frecuencia cardíaca o RPE.
+- FTP measured/estimated/unknown con confianza.
+- `GET/PUT/PATCH /api/profile/me`.
+- `POST /api/profile/me/onboarding`.
+- Pantallas `/onboarding` y `/profile` integradas con AppShell.
+
+## 5. Conversaciones y agente
+
+- Creación con snapshot de perfil.
+- Historial reciente por secuencia.
+- Resumen incremental síncrono cada 12 mensajes; un fallo de resumen no descarta el turno guardado.
+- Contrato estructurado del coach: estado, respuesta directa, recomendaciones, plan, justificación, supuestos, advertencias, preguntas y fuentes.
+- Markdown se renderiza desde la respuesta estructurada.
+- Los artefactos siguen construyéndose desde resultados deterministas de herramientas.
+- Scope, tools, usage, provider y structured se persisten en columnas/metadata propias.
+- DeepSeek usa `/chat/completions` con `stream:false`, thinking deshabilitado, function calling, `response_format:json_object`, timeout y cancelación; sus errores 401/403, 429 y 5xx se traducen a errores tipados y seguros.
+
+## 6. Administración
+
+APIs:
+
+```text
+GET/PATCH          /api/admin/users
+GET/PATCH          /api/admin/users/[id]
+POST               /api/admin/users/[id]/reset-password
+GET/POST           /api/admin/test-profiles
+POST               /api/admin/test-profiles/import
+GET/PATCH/DELETE   /api/admin/test-profiles/[id]
+POST               /api/admin/test-profiles/[id]/duplicate
+GET/PUT            /api/admin/assistant
+GET                /api/admin/audit-log
+GET                /api/admin/stats/[group]
+PATCH              /api/auth/password
 ```
-
-Responsabilidades:
-
-- `lib/artifacts/schemas.ts`: validación Zod compartida.
-- `lib/artifacts/types.ts`: tipos públicos.
-- `lib/artifacts/builders.ts`: construcción determinista desde resultados de herramientas.
-- `lib/artifacts/index.ts`: parsing seguro y normalización de metadata.
-- `components/artifacts/artifact-renderer.tsx`: selección por tipo y aislamiento de errores.
 
 Reglas:
 
-- Máximo seis artefactos por respuesta.
-- Tamaños y cantidades acotados por esquema.
-- Metadata inválida se descarta sin romper la prosa.
-- Los mensajes legacy sin artefactos siguen funcionando.
-- Recharts se carga dinámicamente sólo cuando existe un gráfico.
-- Cada gráfico ofrece nombre, descripción y tabla equivalente.
-- Las tablas Markdown y las task lists de GFM se renderizan con estilos accesibles.
+- ADMIN activo para todas las operaciones administrativas.
+- No degradar/desactivar la propia cuenta.
+- No degradar/desactivar al último ADMIN activo.
+- Perfiles de prueba sólo del ADMIN dueño.
+- Cambios de proveedor/modelo validados contra el proveedor seleccionado antes de guardar. La UI sugiere un modelo por defecto, pero no reemplaza el modelo guardado sin una acción explícita.
+- Contraseña propia reautenticada; reset administrativo con service client.
+- Tras cambiar contraseña, resetear contraseña, cambiar rol o cambiar estado activo se revocan todas las sesiones refresh con Admin API (`global`). El access token JWT puede seguir válido hasta su expiración.
+- El cliente actual se limpia con sign-out local cuando corresponde.
+- Rol/estado se reevalúan en cada request mediante DAL/RLS.
+- Las mutaciones administrativas de usuarios y perfiles de prueba se ejecutan con su audit insert en una transacción RPC.
+- La configuración del asistente usa un RPC transaccional con validación de proveedor, modelo, rangos y prompts; UPDATE directo autenticado está revocado.
+- Los resets de contraseña usan un outbox de auditoría `pending → completed/failed`. Si la finalización falla después de Auth, el registro pending queda visible para conciliación.
 
-## 5. Persistencia de artefactos
+Pantallas:
 
-Los artefactos se guardan como snapshot en `messages.metadata`:
+- `/admin`, `/admin/users`, `/admin/test-profiles`.
+- `/admin/assistant`, `/admin/stats`, `/admin/audit`.
 
-```ts
-MessageMetadata {
-  artifactVersion?: 1;
-  artifacts?: AssistantArtifact[];
-  followUpQuestions?: string[];
-  disclaimer?: string;
-  scope?: { inScope; category; confidence };
-  toolsUsed?: Array<{ name; arguments; result }>;
-  model?: string;
-  elapsedSeconds?: number;
-  toolIterations?: number;
-  usage?: { promptTokens; completionTokens };
-}
-```
+## 7. Seed
 
-La columna ya es `jsonb not null default '{}'`. El RPC `append_chat_turn` ya persiste metadata del asistente, por lo que no se necesita una tabla adicional para artefactos.
+`npm run seed` ejecuta `scripts/seed.ts` con `tsx`.
 
-El mapeo de filas valida la metadata antes de enviarla al cliente.
+Requisitos:
 
-## 6. Calendario de entrenamiento
+- `SEED_ADMIN_PASSWORD`.
+- `SEED_USER_PASSWORD`.
+- Configuración Supabase válida.
 
-### 6.1 Modelo `public.training_sessions`
+Crea lo faltante y reutiliza lo existente sin sobrescribir rol, estado activo, perfiles completados, configuración del asistente ni la selección default de perfiles de prueba del ADMIN. El default sólo se inicializa cuando el ADMIN se crea por primera vez o cuando no existe ningún default y el seed está completando datos faltantes. No usa contraseñas reales hardcodeadas y nunca corre automáticamente.
 
-| Campo | Tipo | Notas |
+## 8. Límites y seguridad
+
+- JSON cap de 64 KiB con `413`.
+- Rate limit por usuario: 10 mensajes/minuto y 2 concurrentes.
+- Preview E2E protegido por `E2E_PREVIEW` + `E2E_PREVIEW_SECRET` + header.
+- El limitador es por instancia; producción debe usar uno distribuido.
+- Las políticas RLS de calendario validan conversación/mensaje del mismo dueño.
+- Los perfiles personales no se pueden eliminar; las conversaciones nuevas exigen perfil y snapshot válidos.
+- Los campos inmutables de conversación no tienen grant UPDATE directo; sólo `title` y `status`.
+- INSERT/UPDATE/DELETE directos autenticados están revocados en messages, rider_profiles y admin_audit_log.
+- El seed es no destructivo y conserva rol/estado de usuarios existentes y el default de perfil de prueba elegido por el ADMIN.
+- Los proveedores pagos facturan tokens de entrada y salida. Un turno de chat puede realizar hasta ocho llamadas del agente: clasificación de alcance con reintento, loop de herramientas acotado, síntesis estructurada y reparación. Los resultados de herramientas, reintentos y prompts de reparación también suman tokens.
+- El resumen incremental puede agregar una llamada cada 12 mensajes y queda fuera del presupuesto de ocho llamadas del agente.
+- Los límites de requests y concurrencia por instancia no son límites monetarios. Producción requiere spend limits monetarios, monitoreo de uso y presupuestos/alertas del proveedor cuando estén disponibles.
+- Operación de DeepSeek: monitorear uso y gasto, configurar límites monetarios y alertas, acotar `max_tokens`, mantener rate/concurrency limits y deshabilitar el asistente o cambiar de proveedor si se agota la cuota.
+- La documentación oficial de [DeepSeek](https://api-docs.deepseek.com/) es la fuente de precios y uso actuales; no se asumen features de billing específicos.
+- `DEEPSEEK_API_KEY`, `DEEPSEEK_BASE_URL` y `DEEPSEEK_MODEL` se leen sólo en el servidor. La key nunca se serializa hacia el cliente ni se incluye en errores.
+- DeepSeek recibe prompts, historial reciente, snapshots de perfil y resultados de herramientas. Ollama sigue disponible para mantener ese procesamiento en un runtime autohospedado.
+
+## 9. Plan de implementación aprobado
+
+| Fase | Resultado | Aceptación |
 |---|---|---|
-| `id` | `uuid` | PK |
-| `user_id` | `uuid` | FK a `profiles`, cascade |
-| `conversation_id` | `uuid` | FK opcional, cascade |
-| `source_message_id` | `uuid` | FK opcional, `SET NULL` |
-| `source_key` | `text` | Clave estable de idempotencia |
-| `session_date` | `date` | Fecha sin hora |
-| `title` | `text` | Sesión |
-| `zone` | `text` | Zona opcional |
-| `description` | `text` | Descripción opcional |
-| `duration_minutes` | `integer` | 1–1440 |
-| `intensity_ftp_pct` | `numeric(5,1)` | 0–300 |
-| `estimated_tss` | `numeric(8,1)` | 0–10000 |
-| `status` | `text` | `planned`, `completed`, `skipped` |
-| `notes` | `text` | Notas del usuario |
-| `created_at` / `updated_at` | `timestamptz` | Auditoría básica |
+| 0. Dirección | PRODUCT/DESIGN y sistema visual | Tokens y reglas documentados |
+| 1. Fundación | AppShell, landing, imágenes | 375/768/1440 sin overflow |
+| 2. Artefactos | Métricas, charts, tablas, checklists | Metadata válida y fallback legacy |
+| 3. Chat | Respuestas enriquecidas | Artefactos y prosa coexistente |
+| 4. Calendario | Sesiones persistidas | Guardado idempotente y RLS |
+| 5. Herramientas | Cálculos deterministas | Mismos resultados que tests |
+| 6. Paridad Python | Perfiles, admin, structured, resumen, seed | Contratos y pantallas completos |
+| 7. QA | Unit, build, Playwright, axe | Gates en verde |
 
-Índice y restricciones:
-
-- `training_sessions_user_date_idx (user_id, session_date)`.
-- `UNIQUE (user_id, source_key)`.
-- Trigger de `updated_at`.
-- RLS para lectura, inserción, actualización y eliminación propias.
-- Políticas limitadas a perfiles activos.
-
-### 6.2 Fechas y zona horaria
-
-- Fechas de calendario en `YYYY-MM-DD`.
-- Semana basada en lunes.
-- Zona horaria explícita en artefactos y consultas.
-- Predeterminada: `America/Argentina/Buenos_Aires`.
-- La aritmética de fecha usa UTC internamente para evitar derivas de medianoche.
-
-### 6.3 API
-
-```text
-GET    /api/calendar?week=YYYY-MM-DD
-POST   /api/plans/save
-PATCH  /api/calendar/[id]
-DELETE /api/calendar/[id]
-POST   /api/tools/calculate
-```
-
-`POST /api/plans/save` es idempotente por `source_key`. Si el plan proviene de una conversación, el servidor valida la propiedad de la conversación y del mensaje de origen.
-
-### 6.4 Límites de solicitud
-
-- `readJson` limita los cuerpos JSON a 64 KiB y responde `413` antes del parseo del esquema.
-- Message POST aplica 10 solicitudes por usuario cada 60 segundos y un máximo de 2 solicitudes concurrentes.
-- Las respuestas `429` incluyen `Retry-After`.
-- El limitador es por instancia; producción debe agregar un presupuesto distribuido de tasa/costo.
-
-## 7. Herramientas y chat enriquecido
-
-### Herramientas
-
-- `/tools` permite calcular zonas, TSS y planes sin IA.
-- Reutiliza las mismas funciones que el agente.
-- Los resultados usan el mismo renderizador de artefactos.
-- Los planes semanales pueden guardarse en el calendario.
-
-### Chat
-
-- `AssistantMessage` separa prosa, artefactos, preguntas de seguimiento y avisos.
-- Copiar respuesta y reintentar envíos fallidos.
-- Anuncios de estado enfocados, sin `aria-live` sobre todo el historial.
-- Auto-scroll sólo cuando el usuario está cerca del final.
-- Artefactos de calendario con acción “Guardar en calendario”.
-
-## 8. Roadmap aprobado
-
-### Fase 0 — Dirección y baseline
-
-- Crear `PRODUCT.md` y `DESIGN.md`.
-- Documentar tokens, tipografía, layout y accesibilidad.
-
-**Aceptación:** dirección escrita y gates existentes en verde.
-
-### Fase 1 — Fundación visual
-
-- Incorporar Archivo y Barlow Condensed.
-- Implementar tokens, superficies, foco y AppShell.
-- Rediseñar landing e autenticación con imágenes locales.
-
-**Aceptación:** layouts 375/768/1440 sin overflow; hero con dimensiones estables; drawer accesible.
-
-### Fase 2 — Motor de artefactos
-
-- Contratos Zod, builders y normalización de metadata.
-- Métricas, gráficos, tablas, checklists y calendarios.
-
-**Aceptación:** pruebas de artefactos válidos, inválidos, legacy y límites.
-
-### Fase 3 — Chat enriquecido
-
-- Renderizador, Recharts dinámico, tablas equivalentes.
-- Follow-ups, copia, reintento y estados de carga.
-
-**Aceptación:** una conversación fixture muestra los cinco tipos y los mensajes legacy siguen legibles.
-
-### Fase 4 — Calendario
-
-- Migración, capa de datos, API y página.
-- Edición de fecha, estado y notas; eliminación.
-
-**Aceptación:** guardado idempotente, RLS documentada, agenda móvil y grilla desktop.
-
-### Fase 5 — Herramientas
-
-- Workspace y endpoint de cálculo.
-- Guardado de planes con `source_key` estable.
-
-**Aceptación:** resultados coinciden con las pruebas deterministas existentes.
-
-### Fase 6 — QA y documentación
-
-- Unit tests, build, lint, typecheck.
-- Playwright y axe en mobile/tablet/desktop.
-- Actualizar README y arquitectura.
-
-**Aceptación:** todos los gates ejecutados y resultados reportados sin inventar PASS.
-
-## 9. Verificación
+## 10. Verificación
 
 ```bash
 npm run lint
 npm run typecheck
 npm test
 npm run build
+npm run test:e2e
 git diff --check
 bash -n supabase/tests/chat_turn_concurrency.sh
 ```
 
-Playwright:
+Playwright usa servidores locales con preview habilitado y deshabilitado. No contacta Supabase, Ollama ni DeepSeek.
 
-```bash
-npx playwright install chromium
-E2E_PREVIEW=true E2E_PREVIEW_SECRET='local-secret' npm run test:e2e
-```
+## 11. Pendientes y riesgos
 
-La suite usa servidores Next locales y una ruta de preview protegida por `E2E_PREVIEW`, `E2E_PREVIEW_SECRET` y el header `x-e2e-preview-secret`. No contacta Supabase ni Ollama. El POST de IA se mockea; las herramientas y el calendario se ejercitan contra Route Handlers locales. Un segundo servidor con preview deshabilitado verifica respuestas reales `404` y `401`.
-
-## 10. Riesgos y alcance diferido
-
-- La migración de calendario debe aplicarse al entorno Supabase correspondiente antes de usar esa función en producción.
-- El modelo puede no invocar una herramienta en cada consulta; Herramientas ofrece una ruta determinista alternativa.
-- La metadata legacy debe tolerarse sin artefactos.
-- Recharts se carga sólo bajo demanda para proteger el bundle.
-- No se incluyen importación Strava/Garmin, tendencias históricas, arrastrar y soltar, recurrencia, dark mode, administración ni despliegue en esta iteración.
+- Aplicar las migraciones de paridad y de proveedores al entorno Supabase correspondiente.
+- Configurar y validar DeepSeek contra un entorno descartable antes de habilitarlo en producción.
+- Ejecutar pruebas RLS con usuarios reales en un entorno descartable.
+- Reemplazar el rate limiter local por uno distribuido en producción.
+- El build puede emitir logs genéricos de redirects durante prerender; si aparece un error de ruta, se debe investigar.
+- Importación Strava/Garmin, tendencias históricas, arrastrar/soltar y recurrencia siguen diferidos.

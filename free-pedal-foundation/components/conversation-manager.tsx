@@ -7,7 +7,7 @@ import type { FormEvent } from "react";
 import { AppShell } from "@/components/app-shell";
 import { CalendarIcon, PlusIcon, ToolsIcon, TrashIcon } from "@/components/icons";
 import { apiRequest } from "@/lib/client/api";
-import type { Conversation, SessionUser } from "@/lib/types";
+import type { Conversation, RiderProfile, SessionUser } from "@/lib/types";
 
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("es-AR", {
@@ -17,7 +17,7 @@ function formatDate(value: string) {
   }).format(new Date(value));
 }
 
-export function ConversationManager({ user, initialConversations }: { user: SessionUser; initialConversations: Conversation[] }) {
+export function ConversationManager({ user, initialConversations, testProfiles = [] }: { user: SessionUser; initialConversations: Conversation[]; testProfiles?: RiderProfile[] }) {
   const router = useRouter();
   const [conversations, setConversations] = useState(initialConversations);
   const [query, setQuery] = useState("");
@@ -25,6 +25,7 @@ export function ConversationManager({ user, initialConversations }: { user: Sess
   const [renameValue, setRenameValue] = useState("");
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [selectedProfileId, setSelectedProfileId] = useState(testProfiles.find((profile) => profile.isDefault)?.id ?? testProfiles[0]?.id ?? "");
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const filtered = useMemo(() => {
@@ -39,7 +40,7 @@ export function ConversationManager({ user, initialConversations }: { user: Sess
     try {
       const result = await apiRequest<{ conversation: Conversation }>("/api/conversations", {
         method: "POST",
-        body: JSON.stringify({}),
+        body: JSON.stringify(user.role === "ADMIN" ? { riderProfileId: selectedProfileId } : {}),
       });
       router.push(`/chat/${result.conversation.id}`);
     } catch (caught) {
@@ -88,6 +89,23 @@ export function ConversationManager({ user, initialConversations }: { user: Sess
     }
   }
 
+  async function archiveConversation(conversation: Conversation) {
+    if (pendingId) return;
+    setPendingId(conversation.id);
+    setError(null);
+    try {
+      const result = await apiRequest<{ conversation: Conversation }>(`/api/conversations/${conversation.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: conversation.status === "active" ? "archived" : "active" }),
+      });
+      setConversations((current) => current.map((item) => item.id === conversation.id ? result.conversation : item));
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "No se pudo cambiar el estado.");
+    } finally {
+      setPendingId(null);
+    }
+  }
+
   return (
     <AppShell user={user}>
       <main className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8 sm:py-14">
@@ -97,15 +115,23 @@ export function ConversationManager({ user, initialConversations }: { user: Sess
             <h1 className="mt-2 font-display text-5xl font-bold tracking-[-0.01em] sm:text-6xl">Tus conversaciones</h1>
             <p className="mt-3 text-muted">Hola, {user.fullName}. Elegí una charla o empezá una nueva.</p>
           </div>
-          <button
-            type="button"
-            onClick={() => void createConversation()}
-            disabled={creating}
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-signal px-5 font-bold text-white hover:bg-ink disabled:opacity-60"
-          >
-            <PlusIcon className="h-5 w-5" />
-            {creating ? "Creando…" : "Nueva conversación"}
-          </button>
+          <div className="flex flex-col gap-2 sm:items-end">
+            {user.role === "ADMIN" ? (
+              <select aria-label="Perfil de prueba para la conversación" value={selectedProfileId} onChange={(event) => setSelectedProfileId(event.target.value)} className="min-h-11 rounded-xl border border-control bg-paper px-3 text-sm">
+                <option value="" disabled>Seleccionar perfil de prueba</option>
+                {testProfiles.map((profile) => <option key={profile.id} value={profile.id}>{profile.label}</option>)}
+              </select>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => void createConversation()}
+              disabled={creating || (user.role === "ADMIN" && !selectedProfileId)}
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-signal px-5 font-bold text-white hover:bg-ink disabled:opacity-60"
+            >
+              <PlusIcon className="h-5 w-5" />
+              {creating ? "Creando…" : "Nueva conversación"}
+            </button>
+          </div>
         </div>
 
         {error ? <p role="alert" className="mt-6 rounded-xl border border-signal/30 bg-signal/5 p-4 text-sm font-semibold text-signal">{error}</p> : null}
@@ -168,6 +194,7 @@ export function ConversationManager({ user, initialConversations }: { user: Sess
                         <Link href={`/chat/${conversation.id}`} className="group min-w-0 rounded-lg py-1">
                           <span className="block break-words font-display text-3xl font-bold group-hover:text-signal">{conversation.title}</span>
                           <span className="mt-1 block text-xs text-muted">Actualizada el {formatDate(conversation.updatedAt)}</span>
+                          <span className="mt-2 inline-flex rounded-full bg-canvas px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide">{conversation.isTest ? "Test" : "Real"} · {conversation.status}</span>
                         </Link>
                         <div className="flex flex-wrap items-center gap-2">
                           {confirmDeleteId === conversation.id ? (
@@ -181,6 +208,7 @@ export function ConversationManager({ user, initialConversations }: { user: Sess
                           ) : (
                             <>
                               <button type="button" onClick={() => { setEditingId(conversation.id); setRenameValue(conversation.title); }} className="min-h-11 rounded-xl border border-control px-4 text-sm font-bold hover:border-ink">Renombrar</button>
+                               <button type="button" onClick={() => void archiveConversation(conversation)} disabled={pendingId === conversation.id} className="min-h-11 rounded-xl border border-control px-4 text-sm font-bold hover:border-ink">{conversation.status === "active" ? "Archivar" : "Reabrir"}</button>
                               <button type="button" onClick={() => void deleteConversation(conversation)} className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-bold text-signal hover:bg-signal/5">
                                 <TrashIcon className="h-4 w-4" /> Eliminar
                               </button>

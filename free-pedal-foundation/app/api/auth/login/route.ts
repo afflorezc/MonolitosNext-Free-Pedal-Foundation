@@ -18,6 +18,11 @@ export async function POST(request: Request) {
       throw mapLoginError(error);
     }
 
+    const { data: userData } = await supabase.auth.getUser();
+    if (userData.user) {
+      await supabase.from("profiles").update({ last_login_at: new Date().toISOString() }).eq("id", userData.user.id);
+    }
+
     try {
       const user = await requireActiveUser();
       return ok({ user });

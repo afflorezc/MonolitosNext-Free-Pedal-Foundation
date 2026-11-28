@@ -4,6 +4,9 @@ import { Ollama } from "ollama";
 import type { ChatResponse, Message, Options, Tool } from "ollama";
 import { ConfigurationError, OllamaError } from "@/lib/errors";
 import { throwIfAgentAborted } from "@/lib/ai/deadline";
+import type { TokenUsage } from "@/lib/ai/contracts";
+
+export type { TokenUsage } from "@/lib/ai/contracts";
 
 export interface OllamaConfig {
   baseUrl: string;
@@ -44,16 +47,11 @@ export function getOllamaConfig(): OllamaConfig {
   };
 }
 
-export interface TokenUsage {
-  promptTokens: number;
-  completionTokens: number;
-}
-
 export class OllamaClient {
   readonly config: OllamaConfig;
 
-  constructor(config = getOllamaConfig()) {
-    this.config = config;
+  constructor(config: Partial<OllamaConfig> = {}) {
+    this.config = { ...getOllamaConfig(), ...config };
   }
 
   async chat(input: {

@@ -13,7 +13,7 @@ export const getSession = cache(async (): Promise<SessionUser | null> => {
 
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
-    .select("id, full_name, role, is_active")
+    .select("id, full_name, email, role, is_active")
     .eq("id", data.user.id)
     .maybeSingle();
 
@@ -24,7 +24,7 @@ export const getSession = cache(async (): Promise<SessionUser | null> => {
 
   return {
     id: profile.id,
-    email: data.user.email ?? "",
+    email: profile.email ?? data.user.email ?? "",
     fullName: profile.full_name,
     role: profile.role,
     isActive: profile.is_active,
@@ -45,6 +45,22 @@ export async function requireActiveUser(): Promise<SessionUser> {
     throw new AppError("Tu cuenta está desactivada.", 403, "INACTIVE_USER");
   }
   return user;
+}
+
+export async function requireAdmin(): Promise<SessionUser> {
+  const user = await requireActiveUser();
+  if (user.role !== "ADMIN") {
+    throw new AppError("Se requiere rol ADMIN.", 403, "ADMIN_REQUIRED");
+  }
+  return user;
+}
+
+export async function requireAdminPage(): Promise<SessionUser> {
+  try {
+    return await requireAdmin();
+  } catch {
+    redirect("/chat");
+  }
 }
 
 export async function requireActiveUserPage(): Promise<SessionUser> {

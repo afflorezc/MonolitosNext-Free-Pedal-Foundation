@@ -158,7 +158,7 @@ export function ToolsWorkspace() {
                 <select id="level" value={level} onChange={(event) => setLevel(event.target.value)} className={inputClass}>
                   <option value="principiante">Principiante</option>
                   <option value="intermedio">Intermedio</option>
-                  <option value="avanzado">Avanzado</option>
+                  <option value="avanzado">Avanzado</option><option value="experto">Experto</option>
                 </select>
               </div>
               <div>

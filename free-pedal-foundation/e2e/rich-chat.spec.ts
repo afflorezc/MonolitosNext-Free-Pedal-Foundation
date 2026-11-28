@@ -34,6 +34,7 @@ test("rich chat renders artifacts, accessible chart data, follow-ups, and save a
   await expect(page.getByText("Ajustes antes de empezar")).toBeVisible();
   await expect(page.getByText("Plan de la semana")).toBeVisible();
   await expect(page.getByText("Este es un mensaje antiguo sin artefactos.", { exact: false })).toBeVisible();
+  await expect(page.getByText("Ollama / fixture", { exact: true })).toBeVisible();
 
   const chart = page.getByRole("img", { name: "Techo de potencia por zona" });
   await expect(chart).toBeVisible();

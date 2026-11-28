@@ -42,6 +42,13 @@ export function AssistantMessage({
         </button>
       </div>
 
+      {message.metadata?.provider || message.metadata?.model ? (
+        <p className="mb-3 text-xs text-muted [overflow-wrap:anywhere]">
+          {message.metadata.provider === "deepseek" ? "DeepSeek" : message.metadata.provider === "ollama" ? "Ollama" : "Modelo"}
+          {message.metadata.model ? ` / ${message.metadata.model}` : ""}
+        </p>
+      ) : null}
+
       <div className="max-w-[68ch] text-[15px] leading-relaxed">
         <MarkdownMessage content={message.content} />
       </div>

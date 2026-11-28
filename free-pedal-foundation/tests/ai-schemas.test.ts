@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { extractJson } from "@/lib/ai/json";
-import { agentResponseSchema, scopeSchema } from "@/lib/ai/schemas";
+import { SCOPE_JSON_SCHEMA, agentResponseSchema, scopeSchema } from "@/lib/ai/schemas";
 
 describe("AI scope and response schemas", () => {
   it("accepts an in-scope cycling classification", () => {
@@ -13,6 +13,16 @@ describe("AI scope and response schemas", () => {
       category: "entrenamiento",
       confidence: 0.92,
     });
+  });
+
+  it("defaults missing confidence to a conservative 0.5", () => {
+    expect(scopeSchema.parse({ in_scope: true, category: "entrenamiento" })).toEqual({
+      in_scope: true,
+      category: "entrenamiento",
+      confidence: 0.5,
+    });
+    expect(SCOPE_JSON_SCHEMA.required).toEqual(["in_scope", "category"]);
+    expect(SCOPE_JSON_SCHEMA.properties.confidence).toMatchObject({ type: "number", minimum: 0, maximum: 1, default: 0.5 });
   });
 
   it("accepts a consistent out-of-scope refusal classification", () => {
@@ -44,8 +54,19 @@ describe("AI scope and response schemas", () => {
     }).success).toBe(false);
     expect(scopeSchema.safeParse({
       in_scope: true,
+      category: "entrenamiento",
+      confidence: -0.1,
+    }).success).toBe(false);
+    expect(scopeSchema.safeParse({
+      in_scope: true,
       category: "programacion",
       confidence: 0.8,
+    }).success).toBe(false);
+    expect(scopeSchema.safeParse({
+      in_scope: true,
+      category: "entrenamiento",
+      confidence: 0.8,
+      unexpected: true,
     }).success).toBe(false);
   });
 
@@ -57,6 +78,7 @@ describe("AI scope and response schemas", () => {
       disclaimer: "Información orientativa.",
       toolsUsed: [],
       meta: {
+        provider: "ollama",
         model: "llama3.1",
         elapsedSeconds: 1.2,
         toolIterations: 0,

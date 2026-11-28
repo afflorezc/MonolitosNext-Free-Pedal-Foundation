@@ -28,6 +28,18 @@ export class OllamaError extends AppError {
   }
 }
 
+export class DeepSeekError extends AppError {
+  constructor(
+    message = "No se pudo obtener una respuesta de DeepSeek.",
+    status = 502,
+    code = "DEEPSEEK_UNAVAILABLE",
+    details?: unknown,
+  ) {
+    super(message, status, code, details);
+    this.name = "DeepSeekError";
+  }
+}
+
 export class AgentDeadlineError extends AppError {
   constructor() {
     super("El asistente tardó demasiado en responder.", 504, "AGENT_TIMEOUT");

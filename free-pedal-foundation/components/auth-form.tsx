@@ -42,7 +42,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         setConfirmationRequired(true);
         return;
       }
-      router.push("/chat");
+      router.push(isRegister ? "/onboarding" : "/chat");
       router.refresh();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "No se pudo completar la solicitud.");

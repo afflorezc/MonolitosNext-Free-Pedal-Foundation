@@ -46,3 +46,10 @@ Every artifact has `schemaVersion`, stable `id`, `title`, and `source`. Supporte
 ## Imagery
 
 Use local original AI-generated cycling assets through `next/image`. The hero is prioritized and dimensioned; supporting imagery is lazy-loaded. Asset provenance is recorded in `public/images/landing/PROVENANCE.md`.
+
+## Profile and admin surfaces
+
+- Onboarding and profile editing use the same 12px control radius, 16px panel radius, and Archivo UI scale.
+- Admin tables scroll inside labeled regions; actions use 44px targets and explicit confirmation for destructive changes.
+- Test-profile cards distinguish ownership and default state with text, not color alone.
+- Stats show aggregate real/test groups without exposing conversation text.

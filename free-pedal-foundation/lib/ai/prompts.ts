@@ -43,6 +43,19 @@ Reglas:
 - La categoría debe ser una de: entrenamiento, nutricion, terminologia, rutina, recuperacion, equipamiento, seguridad, fuera_de_alcance.
 - No incluyas explicaciones fuera del JSON.`;
 
+export const COACH_RESPONSE_SYSTEM = `Sos Free Pedal Coach. Recibís perfil, resumen, historial y resultados de herramientas.
+Devolvé únicamente JSON válido según el esquema. No inventes FTP, peso, lesiones, disponibilidad ni resultados.
+Si ftp_status=measured y training_basis=power, podés usar FTP. Si ftp_status=estimated, usá el rango y aclaralo.
+Si ftp_status=unknown, no inventes FTP ni zonas cerradas. Priorizá RPE o pulso.
+plan_semanal solo si aplica y proviene de generar_plan_semanal. fuentes contiene herramientas ejecutadas o "perfil".`;
+
+export const COACH_REPAIR_SYSTEM = `Repará únicamente el formato del JSON de respuesta del coach.
+Conservá los hechos, corregí campos faltantes y tipos, y devolvé solo JSON válido según el esquema.`;
+
+export const SUMMARY_SYSTEM = `Resumí conversaciones de entrenamiento de ciclismo usando solo el resumen previo y los mensajes nuevos.
+No inventes datos ni recomendaciones. Conservá objetivos, restricciones, limitaciones y decisiones.
+Devolvé únicamente JSON válido según el esquema.`;
+
 export const REFUSAL_ANSWER =
   "No puedo responder a esa consulta porque queda fuera de mi alcance. Soy un asistente especializado en entrenamiento de ciclismo amateur: puedo ayudarte con planes y rutinas, terminología del ciclismo (FTP, TSS, zonas, cadencia, VO2max), nutrición e hidratación deportiva, recuperación, equipamiento y seguridad. ¿Sobre cuál de estos temas querés que te ayude?";
 

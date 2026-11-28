@@ -17,17 +17,41 @@ describe("message idempotency and chat state", () => {
     expect(sendMessageSchema.safeParse({ content: "Hola", clientMessageId: "not-a-uuid" }).success).toBe(false);
   });
 
-  it("defines the atomic RPC argument contract", () => {
+  it("accepts the full structured chat-turn payload and rejects unknown keys", () => {
     const input = {
       userId: "33333333-3333-4333-8333-333333333333",
       conversationId,
       clientMessageId,
       userContent: "¿Qué es TSS?",
       assistantContent: "Una estimación de carga.",
-      metadata: { model: "llama3.1" },
+      metadata: { provider: "ollama", model: "llama3.1" },
+      structured: {
+        estado: "respuesta",
+        respuesta_directa: "El TSS estima la carga de una sesión.",
+        recomendaciones: ["Ajustar la carga según sensaciones."],
+        plan_semanal: null,
+        justificacion: ["Integra duración e intensidad."],
+        supuestos: [],
+        advertencias: [],
+        preguntas_seguimiento: [],
+        fuentes: [],
+      },
+      scope: { in_scope: true, category: "terminologia", confidence: 0.9 },
+      toolCalls: [{ name: "calcular_tss", arguments: { durationMinutes: 60, ftpWatts: 250, intensityPct: 75 }, result: { tss: 50 } }],
+      usage: { prompt_tokens: 120, completion_tokens: 24 },
     };
     expect(appendChatTurnSchema.parse(input)).toEqual(input);
+    expect(appendChatTurnSchema.safeParse({ ...input, unexpected: true }).success).toBe(false);
     expect(appendChatTurnSchema.safeParse({ ...input, clientMessageId: "bad" }).success).toBe(false);
+    expect(appendChatTurnSchema.safeParse({
+      ...input,
+      structured: null,
+      scope: null,
+      toolCalls: null,
+      usage: null,
+    }).success).toBe(true);
+    expect(appendChatTurnSchema.safeParse({ ...input, usage: { prompt_tokens: -1, completion_tokens: 0 } }).success).toBe(false);
+    expect(appendChatTurnSchema.safeParse({ ...input, toolCalls: Array.from({ length: 13 }, () => input.toolCalls[0]) }).success).toBe(false);
   });
 
   it("keeps the latest 200 messages and restores chronological order", () => {

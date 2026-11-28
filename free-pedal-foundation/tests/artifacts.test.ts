@@ -120,6 +120,10 @@ describe("assistant artifacts", () => {
       model: "llama3.1",
       followUpQuestions: ["¿Seguimos?"],
     });
+    expect(normalizeMessageMetadata({ provider: "deepseek", model: "deepseek-flash" })).toEqual({
+      provider: "deepseek",
+      model: "deepseek-flash",
+    });
     expect(normalizeMessageMetadata({
       model: "llama3.1",
       artifactVersion: 1,

@@ -61,6 +61,12 @@ describe("deterministic cycling tools", () => {
     expect(result.plan[0]?.date).toBe("2026-11-24");
   });
 
+  it("supports the expert level with Python-parity defaults", () => {
+    const result = generateWeeklyPlan({ nivel: "experto", diasDisponibles: 3, objetivo: "potencia" });
+    expect(result.level).toBe("experto");
+    expect(result.weeklyHours).toBe(10);
+  });
+
   it("adapts snake_case Ollama tool arguments and returns validation errors safely", () => {
     const zones = executeTool("calcular_zonas_potencia", { ftp_watts: 250 });
     expect(zones.ftpWatts).toBe(250);
