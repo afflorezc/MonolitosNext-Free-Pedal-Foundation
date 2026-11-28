@@ -11,7 +11,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
           src="/images/landing/hero-cycling.jpg"
           alt=""
           fill
-          loading="lazy"
+          priority
           sizes="(min-width: 1024px) 50vw, 0vw"
           className="object-cover"
         />
@@ -22,7 +22,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
             Tu próxima salida empieza con un buen plan.
           </p>
           <p className="mt-6 max-w-md leading-relaxed text-paper/75">
-            Guardá tus conversaciones, consultá tus métricas y llevá el plan a tu calendario.
+            Guarda tus conversaciones, consulta tus métricas y organiza el plan en tu calendario.
           </p>
         </div>
         <p className="relative text-sm text-paper/65">Free Pedal Coach · Ciclismo amateur</p>

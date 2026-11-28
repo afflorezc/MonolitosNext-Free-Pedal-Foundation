@@ -293,7 +293,7 @@ async function synthesizeStructured(
 function fallbackStructured(): StructuredCoachResponse {
   return {
     estado: "aclaracion",
-    respuesta_directa: "No pude generar una respuesta válida en este momento. Intentá reformular la consulta o volvé a intentarlo.",
+    respuesta_directa: "No se pudo generar una respuesta válida en este momento. Intenta reformular la consulta o vuelve a intentarlo.",
     recomendaciones: [],
     plan_semanal: null,
     justificacion: [],

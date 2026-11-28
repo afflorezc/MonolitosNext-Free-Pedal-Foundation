@@ -6,14 +6,14 @@ import { scopeSchema, structuredCoachResponseSchema } from "@/lib/ai/schemas";
 export const uuidSchema = z.string().uuid();
 
 export const registerSchema = z.strictObject({
-  fullName: z.string({ error: "Ingresá tu nombre completo." }).trim().min(2, "Ingresá tu nombre completo.").max(80),
-  email: z.email("Ingresá un correo válido.").max(254),
-  password: z.string({ error: "Ingresá una contraseña." }).min(8, "La contraseña debe tener al menos 8 caracteres.").max(128),
+  fullName: z.string({ error: "Ingresa tu nombre completo." }).trim().min(2, "Ingresa tu nombre completo.").max(80),
+  email: z.email("Ingresa un correo electrónico válido.").max(254),
+  password: z.string({ error: "Ingresa una contraseña." }).min(8, "La contraseña debe tener al menos 8 caracteres.").max(128),
 });
 
 export const loginSchema = z.strictObject({
-  email: z.email("Ingresá un correo válido.").max(254),
-  password: z.string({ error: "Ingresá tu contraseña." }).min(1, "Ingresá tu contraseña.").max(72),
+  email: z.email("Ingresa un correo electrónico válido.").max(254),
+  password: z.string({ error: "Ingresa tu contraseña." }).min(1, "Ingresa tu contraseña.").max(72),
 });
 
 export const createConversationSchema = z.strictObject({
@@ -24,10 +24,10 @@ export const createConversationSchema = z.strictObject({
 export const updateConversationSchema = z.strictObject({
   title: z.string().trim().min(1, "El título no puede estar vacío.").max(120).optional(),
   status: z.enum(["active", "archived"]).optional(),
-}).refine((value) => value.title !== undefined || value.status !== undefined, "Indicá al menos un cambio.");
+}).refine((value) => value.title !== undefined || value.status !== undefined, "Indica al menos un cambio.");
 
 export const sendMessageSchema = z.strictObject({
-  content: z.string().trim().min(1, "Escribí un mensaje.").max(8000),
+  content: z.string().trim().min(1, "Escribe un mensaje.").max(8000),
   clientMessageId: uuidSchema,
 });
 
@@ -55,7 +55,7 @@ export const appendChatTurnSchema = z.strictObject({
   usage: appendUsageSchema.nullable().optional(),
 });
 
-export const dateOnlySchema = z.string().refine(isValidDateOnly, "Usá una fecha válida.");
+export const dateOnlySchema = z.string().refine(isValidDateOnly, "Usa una fecha válida.");
 export const timeZoneSchema = z
   .string()
   .trim()
@@ -105,7 +105,7 @@ export const updateTrainingSessionSchema = z
     status: z.enum(["planned", "completed", "skipped"]).optional(),
     notes: z.string().trim().max(2000).optional(),
   })
-  .refine((value) => Object.keys(value).length > 0, "Indicá al menos un cambio.");
+  .refine((value) => Object.keys(value).length > 0, "Indica al menos un cambio.");
 
 export const toolCalculateSchema = z.discriminatedUnion("tool", [
   z.strictObject({
@@ -122,7 +122,7 @@ export const toolCalculateSchema = z.discriminatedUnion("tool", [
         intensityFtpPct: z.number().positive().max(300).optional(),
       })
       .refine((value) => value.normalizedPowerWatts !== undefined || value.intensityFtpPct !== undefined, {
-        message: "Indicá potencia normalizada o intensidad.",
+        message: "Indica potencia normalizada o intensidad.",
       }),
   }),
   z.strictObject({
@@ -146,7 +146,7 @@ export const changePasswordSchema = z.strictObject({
 export const adminUserUpdateSchema = z.strictObject({
   role: z.enum(["USER", "ADMIN"]).optional(),
   isActive: z.boolean().optional(),
-}).refine((value) => value.role !== undefined || value.isActive !== undefined, "Indicá al menos un cambio.");
+}).refine((value) => value.role !== undefined || value.isActive !== undefined, "Indica al menos un cambio.");
 
 export const adminPasswordResetSchema = z.strictObject({
   newPassword: z.string().min(8).max(128),

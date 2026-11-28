@@ -121,9 +121,9 @@ export function CalendarView({
         <div className="mt-8 rounded-[20px] border border-dashed border-control bg-paper p-8 text-center sm:p-12">
           <CalendarIcon className="mx-auto h-8 w-8 text-signal" />
           <h2 className="mt-4 font-display text-4xl font-bold">Tu semana está libre</h2>
-          <p className="mx-auto mt-3 max-w-lg leading-relaxed text-muted">Generá un plan con el coach o desde Herramientas y guardalo acá para ajustarlo.</p>
+          <p className="mx-auto mt-3 max-w-lg leading-relaxed text-muted">Genera un plan en el chat o desde Herramientas y guárdalo aquí para ajustarlo según tu disponibilidad.</p>
           <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
-            <Link href="/chat" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-signal px-5 font-bold text-white hover:bg-ink"><ChatIcon className="h-5 w-5" /> Hablar con el coach</Link>
+            <Link href="/chat" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-signal px-5 font-bold text-white hover:bg-ink"><ChatIcon className="h-5 w-5" /> Consultar al asistente</Link>
             <Link href="/tools" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-control px-5 font-bold hover:border-ink"><ToolsIcon className="h-5 w-5" /> Crear plan</Link>
           </div>
         </div>

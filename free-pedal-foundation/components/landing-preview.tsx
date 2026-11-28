@@ -8,7 +8,7 @@ export function LandingPreview() {
     <div className="overflow-hidden rounded-[24px] border border-line bg-paper shadow-panel transition-all hover:shadow-overlay/40">
       <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4 bg-canvas/30">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-signal">Ejemplo sintético</p>
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-signal">Vista de ejemplo</p>
           <h3 className="mt-0.5 font-display text-3xl font-bold">Tu semana, en una vista</h3>
         </div>
         <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-paper text-signal">
@@ -29,7 +29,7 @@ export function LandingPreview() {
               </div>
             ))}
           </div>
-          <div className="mt-5 flex h-40 items-end gap-2 rounded-xl border border-line bg-canvas/40 p-3.5" aria-label="Ejemplo sintético de carga semanal">
+          <div className="mt-5 flex h-40 items-end gap-2 rounded-xl border border-line bg-canvas/40 p-3.5" aria-label="Ejemplo de distribución de carga semanal">
             {load.map((value, index) => (
               <div key={days[index]} className="flex h-full flex-1 flex-col items-center justify-end gap-2">
                 <div className="flex h-full w-full items-end">

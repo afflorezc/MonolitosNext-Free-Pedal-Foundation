@@ -33,7 +33,7 @@ export const profileFieldsSchema = z.strictObject({
 
 export const profileUpdateSchema = profileFieldsSchema.refine(
   (value) => Object.keys(value).length > 0,
-  "Indicá al menos un cambio.",
+  "Indica al menos un cambio.",
 );
 
 export const profileOnboardingSchema = z.strictObject({
@@ -62,7 +62,7 @@ export const testProfileCreateSchema = profileFieldsSchema.extend({
 export const testProfileUpdateSchema = profileFieldsSchema.extend({
   label: z.string().trim().min(1).max(80).optional(),
   isDefault: z.boolean().optional(),
-}).refine((value) => Object.keys(value).length > 0, "Indicá al menos un cambio.");
+}).refine((value) => Object.keys(value).length > 0, "Indica al menos un cambio.");
 
 export const testProfileImportSchema = z.strictObject({
   profiles: z.array(testProfileCreateSchema).min(1).max(100),

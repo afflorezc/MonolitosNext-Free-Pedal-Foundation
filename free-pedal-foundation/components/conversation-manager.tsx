@@ -113,7 +113,7 @@ export function ConversationManager({ user, initialConversations, testProfiles =
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-signal">Tu historial</p>
             <h1 className="mt-2 font-display text-5xl font-bold tracking-[-0.01em] sm:text-6xl">Tus conversaciones</h1>
-            <p className="mt-3 text-muted">Hola, {user.fullName}. Elegí una charla o empezá una nueva.</p>
+            <p className="mt-3 text-muted">Hola, {user.fullName}. Selecciona una conversación o inicia una nueva.</p>
           </div>
           <div className="flex flex-col gap-2 sm:items-end">
             {user.role === "ADMIN" ? (
@@ -140,7 +140,7 @@ export function ConversationManager({ user, initialConversations, testProfiles =
           <div className="mt-10 rounded-[20px] border border-line bg-paper p-8 sm:p-12">
             <h2 className="font-display text-4xl font-bold">Todavía no hay conversaciones</h2>
             <p className="mt-3 max-w-xl leading-relaxed text-muted">
-              Preguntale al coach cómo organizar tu semana o calculá una métrica desde Herramientas.
+              Consulta al asistente cómo organizar tu semana o calcula una métrica en la sección de Herramientas.
             </p>
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
               <button type="button" onClick={() => void createConversation()} disabled={creating} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-ink px-5 font-bold text-white disabled:opacity-60">

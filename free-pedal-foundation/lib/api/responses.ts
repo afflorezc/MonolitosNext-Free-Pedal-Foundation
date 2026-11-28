@@ -8,7 +8,7 @@ export function errorResponse(error: unknown) {
       {
         error: {
           code: "VALIDATION_ERROR",
-          message: "Revisá los datos enviados.",
+          message: "Revisa los datos enviados.",
           details: flattened,
         },
       },

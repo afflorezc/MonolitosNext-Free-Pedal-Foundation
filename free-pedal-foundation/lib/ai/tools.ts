@@ -17,7 +17,7 @@ export const tssInputSchema = z
     intensidadPct: z.number().positive().max(300).optional(),
   })
   .refine((value) => value.npWatts !== undefined || value.intensidadPct !== undefined, {
-    message: "Indicá npWatts o intensidadPct.",
+    message: "Indica npWatts o intensidadPct.",
   });
 
 export const weeklyPlanInputSchema = z.strictObject({
@@ -109,7 +109,7 @@ export function calculatePowerZones(input: z.infer<typeof powerZonesInputSchema>
   return {
     ftpWatts: ftp,
     zones,
-    note: "Zonas basadas en el modelo de 7 zonas de Coggan. Ajustá los rangos según tu respuesta individual.",
+    note: "Zonas basadas en el modelo de 7 zonas de Coggan. Ajusta los rangos según tu respuesta individual.",
   };
 }
 
@@ -123,7 +123,7 @@ export function calculateTss(input: z.infer<typeof tssInputSchema>) {
     : tss < 100
       ? "Carga moderada: sesión sostenible con buena recuperación."
       : tss < 150
-        ? "Carga alta: sesión exigente; vigilá la recuperación."
+        ? "Carga alta: sesión exigente; vigila la recuperación."
         : tss < 250
           ? "Carga muy alta: propia de entrenamientos clave o salidas largas."
           : "Carga extrema: reservada para eventos o bloques muy específicos.";
@@ -168,15 +168,15 @@ export function generateWeeklyPlan(input: z.infer<typeof weeklyPlanInputSchema>)
   });
 
   const recommendations = [
-    "Progresá la carga semanal de forma gradual, sin aumentos bruscos.",
-    "Incluí al menos un día de descanso completo si entrenás cinco días o más.",
-    "Ajustá la intensidad según tu fatiga, sueño y sensaciones, no solo según el plan.",
-    "Usá el TSS como referencia de carga, no como un objetivo rígido.",
+    "Progresa la carga semanal de forma gradual, sin aumentos bruscos.",
+    "Incluye al menos un día de descanso completo si entrenas cinco días o más.",
+    "Ajusta la intensidad según tu fatiga, sueño y sensaciones, no solo según el plan.",
+    "Usa el TSS como referencia de carga, no como un objetivo rígido.",
   ];
   if (parsed.nivel === "principiante") {
-    recommendations.unshift("Priorizá la constancia, la técnica y la recuperación antes de buscar intensidad alta.");
+    recommendations.unshift("Prioriza la constancia, la técnica y la recuperación antes de buscar intensidad alta.");
   } else if (parsed.nivel === "avanzado") {
-    recommendations.unshift("Separá las sesiones intensas y planificá semanas de descarga cada 3-4 semanas.");
+    recommendations.unshift("Separa las sesiones intensas y planifica semanas de descarga cada 3-4 semanas.");
   }
 
   return {

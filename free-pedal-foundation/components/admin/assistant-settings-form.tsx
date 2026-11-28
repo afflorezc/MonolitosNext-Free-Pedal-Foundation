@@ -75,7 +75,7 @@ export function AssistantSettingsForm({ settings }: { settings: AssistantSetting
         <div>
           <label htmlFor="assistant-model" className="mb-2 block text-sm font-bold">Modelo</label>
           <input id="assistant-model" required maxLength={80} value={model} onChange={(event) => { setModel(event.target.value); setSaved(false); }} aria-describedby="assistant-model-help" className={inputClass} />
-          <p id="assistant-model-help" className="mt-2 text-xs text-muted">El modelo pertenece al proveedor seleccionado. Revisalo antes de guardar.</p>
+          <p id="assistant-model-help" className="mt-2 text-xs text-muted">El modelo pertenece al proveedor seleccionado. Revísalo antes de guardar.</p>
           {modelSuggestion ? (
             <button type="button" onClick={() => { setModel(modelSuggestion); setModelSuggestion(null); setSaved(false); }} className="mt-2 min-h-11 text-sm font-bold text-signal underline underline-offset-4">
               Usar {modelSuggestion}

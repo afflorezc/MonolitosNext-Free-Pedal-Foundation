@@ -7,11 +7,11 @@ test("landing presents cycling imagery, product proof, and stable responsive lay
 
   await page.goto("/");
   await page.waitForLoadState("networkidle");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Entrená ciclismo");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Entrena ciclismo");
   const hero = page.getByRole("img", { name: "Ciclista amateur pedaleando en una ruta abierta" });
   await expect(hero).toBeVisible();
   await expect.poll(() => hero.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
-  await expect(page.getByText("Ejemplo sintético", { exact: true })).toBeVisible();
+  await expect(page.getByText("Vista de ejemplo", { exact: true })).toBeVisible();
 
   const supporting = page.getByRole("img", { name: "Ciclista preparándose para una salida de entrenamiento" });
   await supporting.scrollIntoViewIfNeeded();

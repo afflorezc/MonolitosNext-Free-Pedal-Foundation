@@ -34,7 +34,7 @@ export const getSession = cache(async (): Promise<SessionUser | null> => {
 export async function requireUser(): Promise<SessionUser> {
   const user = await getSession();
   if (!user) {
-    throw new AppError("Iniciá sesión para continuar.", 401, "UNAUTHENTICATED");
+    throw new AppError("Inicia sesión para continuar.", 401, "UNAUTHENTICATED");
   }
   return user;
 }

@@ -88,10 +88,10 @@ export function ToolsWorkspace() {
   return (
     <main className="mx-auto w-full max-w-[1240px] px-5 py-10 sm:px-8 sm:py-14">
       <div className="max-w-3xl">
-        <p className="text-xs font-bold uppercase tracking-[0.14em] text-signal">Cálculos sin IA</p>
+        <p className="text-xs font-bold uppercase tracking-[0.14em] text-signal">Calculadoras técnicas</p>
         <h1 className="mt-2 font-display text-5xl font-bold sm:text-6xl">Herramientas de entrenamiento</h1>
         <p className="mt-4 leading-relaxed text-muted">
-          Calculá zonas, TSS o una semana con las mismas funciones deterministas que usa el coach. Los resultados se muestran como artefactos visuales.
+          Calcula zonas de potencia, TSS o una semana de entrenamiento con fórmulas estándar y visualiza los resultados en tablas y gráficos.
         </p>
       </div>
 
@@ -125,7 +125,7 @@ export function ToolsWorkspace() {
             <div className="mt-5">
               <label htmlFor="ftp" className="mb-2 block text-sm font-bold">FTP en vatios</label>
               <input id="ftp" type="number" min="50" max="2000" required value={ftp} onChange={(event) => setFtp(event.target.value)} className={inputClass} />
-              <p className="mt-2 text-xs text-muted">Usá tu FTP medido o una referencia conocida.</p>
+              <p className="mt-2 text-xs text-muted">Usa tu FTP medido o una referencia conocida.</p>
             </div>
           ) : null}
 
@@ -146,7 +146,7 @@ export function ToolsWorkspace() {
               <div>
                 <label htmlFor="normalized-power" className="mb-2 block text-sm font-bold">Potencia normalizada (opcional)</label>
                 <input id="normalized-power" type="number" min="1" max="3000" value={normalizedPower} onChange={(event) => setNormalizedPower(event.target.value)} className={inputClass} />
-                <p className="mt-2 text-xs text-muted">Si la cargás, tiene prioridad sobre la intensidad.</p>
+                <p className="mt-2 text-xs text-muted">Si la ingresas, tendrá prioridad sobre el porcentaje de intensidad.</p>
               </div>
             </div>
           ) : null}
@@ -218,9 +218,9 @@ export function ToolsWorkspace() {
           ) : (
             <div className="rounded-[20px] border border-dashed border-control bg-paper p-8 text-center sm:p-12">
               <ToolsIcon className="mx-auto h-8 w-8 text-signal" />
-              <h2 className="mt-4 font-display text-4xl font-bold">El resultado aparece acá</h2>
-              <p className="mx-auto mt-3 max-w-md leading-relaxed text-muted">Completá el formulario para ver métricas, gráficos y, si corresponde, un plan guardable.</p>
-              <Link href="/chat" className="mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-control px-5 font-bold hover:border-ink"><ChatIcon className="h-5 w-5" /> Preguntarle al coach</Link>
+              <h2 className="mt-4 font-display text-4xl font-bold">El resultado aparecerá aquí</h2>
+              <p className="mx-auto mt-3 max-w-md leading-relaxed text-muted">Completa el formulario para visualizar métricas, gráficos y, cuando corresponda, guardar el plan en tu calendario.</p>
+              <Link href="/chat" className="mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-control px-5 font-bold hover:border-ink"><ChatIcon className="h-5 w-5" /> Consultar al asistente</Link>
             </div>
           )}
         </div>

@@ -71,7 +71,7 @@ export function AdminTestProfiles({ initialProfiles }: { initialProfiles: RiderP
     <div>
       <p className="text-xs font-bold uppercase tracking-[0.14em] text-signal">Conversaciones de prueba</p>
       <h1 className="mt-2 font-display text-5xl font-bold">Perfiles de prueba</h1>
-      <p className="mt-3 max-w-2xl text-muted">Sólo el ADMIN dueño puede usar estos perfiles. Cada conversación guarda un snapshot inmutable.</p>
+      <p className="mt-3 max-w-2xl text-muted">Solo el administrador propietario puede usar estos perfiles. Cada conversación guarda un registro inmutable.</p>
       {error ? <p role="alert" className="mt-4 rounded-xl border border-signal/30 bg-signal/5 p-3 text-sm font-semibold text-signal">{error}</p> : null}
       <form onSubmit={(event) => void create(event)} className="mt-6 grid gap-3 rounded-2xl border border-line bg-paper p-5 sm:grid-cols-2 lg:grid-cols-5">
         <input required value={label} onChange={(event) => setLabel(event.target.value)} placeholder="Etiqueta" className={inputClass} />

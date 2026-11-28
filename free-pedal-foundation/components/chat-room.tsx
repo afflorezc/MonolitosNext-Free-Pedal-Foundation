@@ -15,9 +15,9 @@ interface SendResponse {
 }
 
 const quickPrompts = [
-  { tag: "Zonas de potencia", prompt: "Calculame las zonas con un FTP de 250 W" },
-  { tag: "Plan semanal", prompt: "Armame un plan de tres días para mejorar resistencia" },
-  { tag: "Métricas TSS", prompt: "¿Cómo interpreto el TSS de una sesión?" },
+  { tag: "Zonas de potencia", prompt: "Calcula mis zonas con un FTP de 250 W" },
+  { tag: "Plan semanal", prompt: "Diseña un plan de tres días para mejorar la resistencia" },
+  { tag: "Métricas TSS", prompt: "¿Cómo se interpreta el TSS de una sesión?" },
 ];
 
 export function ChatRoom({
@@ -149,10 +149,10 @@ export function ChatRoom({
           <div className="mx-auto max-w-[840px] space-y-6">
             {messages.length === 0 ? (
               <div className="rounded-[20px] border border-line bg-paper p-6 sm:p-8 shadow-sm">
-                <p className="text-xs font-bold uppercase tracking-[0.14em] text-signal">Empezá por una pregunta concreta</p>
-                <h2 className="mt-2 font-display text-4xl font-bold">Contame qué querés mejorar</h2>
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-signal">Comienza con una consulta concreta</p>
+                <h2 className="mt-2 font-display text-4xl font-bold">¿En qué objetivo deseas trabajar?</h2>
                 <p className="mt-3 max-w-2xl leading-relaxed text-muted">
-                  Podés calcular zonas, estimar la carga de una sesión o convertir una semana en un plan visual.
+                  Puedes calcular zonas de potencia, estimar la carga de una sesión o estructurar un plan semanal.
                 </p>
                 <div className="mt-5 grid gap-2.5 sm:grid-cols-3">
                   {quickPrompts.map((item) => (
@@ -181,7 +181,7 @@ export function ChatRoom({
                   </div>
                 ) : (
                   <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-ink px-4 py-3.5 text-paper shadow-sm sm:max-w-[76%] sm:px-5">
-                    <p className="mb-1 text-[11px] font-bold uppercase tracking-wider text-sky">Vos</p>
+                    <p className="mb-1 text-[11px] font-bold uppercase tracking-wider text-sky">Tú</p>
                     <p className="whitespace-pre-wrap break-words leading-relaxed text-[15px]">{message.content}</p>
                   </div>
                 )}
@@ -235,7 +235,7 @@ export function ChatRoom({
                 rows={1}
                 maxLength={8000}
                 disabled={pending}
-                placeholder="Preguntá sobre tu entrenamiento…"
+                placeholder="Escribe tu consulta sobre entrenamiento…"
                 aria-describedby="composer-disclaimer"
                 className="max-h-44 min-h-[42px] flex-1 resize-none bg-transparent px-1.5 py-2 text-[15px] leading-relaxed text-ink placeholder:text-muted/60 disabled:opacity-60 focus:outline-none focus:ring-0 border-0"
               />

@@ -7,11 +7,11 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "Free Pedal — Entrená ciclismo con criterio",
+    default: "Free Pedal — Entrena ciclismo con criterio",
     template: "%s · Free Pedal",
   },
   description:
-    "Tu coach de ciclismo amateur para planificar entrenamientos, entender FTP, TSS y zonas, y recuperar mejor.",
+    "Asistente de entrenamiento de ciclismo amateur para planificar sesiones, interpretar FTP, TSS y zonas, y gestionar la recuperación.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

@@ -58,7 +58,7 @@ export async function readJson<T>(request: Request, schema: ZodType<T>): Promise
 
   const result = schema.safeParse(body);
   if (!result.success) {
-    throw new AppError("Revisá los datos enviados.", 400, "VALIDATION_ERROR", z.flattenError(result.error));
+    throw new AppError("Revisa los datos enviados.", 400, "VALIDATION_ERROR", z.flattenError(result.error));
   }
   return result.data;
 }

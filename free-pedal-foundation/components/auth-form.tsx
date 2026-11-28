@@ -55,9 +55,9 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   if (confirmationRequired) {
     return (
       <div role="status" className="rounded-[20px] border border-line bg-sky/35 p-6">
-        <h2 className="font-display text-3xl font-bold">Confirmá tu correo</h2>
+        <h2 className="font-display text-3xl font-bold">Confirma tu correo electrónico</h2>
         <p className="mt-3 leading-relaxed text-muted">
-          Te enviamos un enlace de confirmación. Abrilo y después iniciá sesión para entrar a tu coach.
+          Te enviamos un enlace de confirmación. Ábrelo y luego inicia sesión para acceder a tu cuenta.
         </p>
       </div>
     );
@@ -75,7 +75,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       <div>
         <label htmlFor="email" className="mb-2 block text-sm font-bold">Correo electrónico</label>
         <input id="email" name="email" type="email" autoComplete="email" required maxLength={254}
-          className="min-h-12 w-full rounded-xl border border-line bg-paper px-4 text-ink placeholder:text-muted focus:border-signal" placeholder="vos@ejemplo.com" />
+          className="min-h-12 w-full rounded-xl border border-line bg-paper px-4 text-ink placeholder:text-muted focus:border-signal" placeholder="correo@ejemplo.com" />
       </div>
       <div>
         <label htmlFor="password" className="mb-2 block text-sm font-bold">Contraseña</label>
