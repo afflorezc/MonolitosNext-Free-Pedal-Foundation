@@ -148,6 +148,7 @@ interface ChatPayload {
   stream: false;
   tools?: ProviderTool[];
   response_format?: { type: "json_object" };
+  reasoning_effort?: "low";
 }
 
 export class OpenAICompatibleClient {
@@ -175,13 +176,15 @@ export class OpenAICompatibleClient {
 
     let useTools = Boolean(input.tools);
     let useJsonMode = Boolean(input.format);
+    let useReasoningEffort = input.think === false && this.config.provider === "openai";
     let lastError: OpenAICompatibleError | null = null;
 
-    for (let attempt = 0; attempt < 3; attempt += 1) {
+    for (let attempt = 0; attempt < 4; attempt += 1) {
       const payload: ChatPayload = {
         ...basePayload,
         ...(useTools ? { tools: input.tools } : {}),
         ...(useJsonMode ? { response_format: { type: "json_object" as const } } : {}),
+        ...(useReasoningEffort ? { reasoning_effort: "low" as const } : {}),
       };
       try {
         return await this.complete(payload, input.signal);
@@ -191,6 +194,10 @@ export class OpenAICompatibleClient {
           throw error;
         }
         lastError = error;
+        if (useReasoningEffort) {
+          useReasoningEffort = false;
+          continue;
+        }
         if (useJsonMode) {
           useJsonMode = false;
           continue;

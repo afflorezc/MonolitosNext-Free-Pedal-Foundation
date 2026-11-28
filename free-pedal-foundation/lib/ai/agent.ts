@@ -158,7 +158,7 @@ async function classifyScope(
       messages,
       format: SCOPE_JSON_SCHEMA,
       think: false,
-      maxTokens: 160,
+      maxTokens: settings.provider === "ollama" ? 160 : 512,
       numCtx: settings.numCtx,
       signal,
     });
@@ -240,6 +240,9 @@ async function synthesizeStructured(
   if (input.toolsUsed.length > 0) messages.push({ role: "system", content: `Resultados de herramientas ejecutadas: ${JSON.stringify(input.toolsUsed)}` });
   messages.push(...input.history, { role: "user", content: input.message });
 
+  const structuredMaxTokens = input.settings.provider === "ollama"
+    ? Math.min(1000, input.settings.numPredict)
+    : Math.max(2048, input.settings.numPredict);
   const usage: TokenUsage = { promptTokens: 0, completionTokens: 0 };
   let invalidResponse = "";
   let validationError = "";
@@ -252,7 +255,7 @@ async function synthesizeStructured(
       messages,
       format: COACH_RESPONSE_JSON_SCHEMA,
       think: false,
-      maxTokens: Math.min(1000, input.settings.numPredict),
+      maxTokens: structuredMaxTokens,
       numCtx: input.settings.numCtx,
       signal: input.signal,
     });
@@ -276,7 +279,7 @@ async function synthesizeStructured(
         ],
         format: COACH_RESPONSE_JSON_SCHEMA,
         think: false,
-        maxTokens: Math.min(1000, input.settings.numPredict),
+        maxTokens: structuredMaxTokens,
         numCtx: input.settings.numCtx,
         signal: input.signal,
       });
