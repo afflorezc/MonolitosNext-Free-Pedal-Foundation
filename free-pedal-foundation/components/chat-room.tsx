@@ -102,10 +102,10 @@ export function ChatRoom({
   }
 
   return (
-    <AppShell user={user} className="h-dvh overflow-hidden">
+    <AppShell user={user} className="h-dvh overflow-hidden" style={{ contain: "layout paint" }}>
       <ChatSidebar conversations={conversations} activeId={conversation.id} />
-      <main className="flex min-w-0 flex-1 flex-col">
-        <header className="flex min-h-16 shrink-0 items-center justify-between gap-3 border-b border-line bg-paper/80 px-4 py-3 sm:px-6">
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <header className="flex min-h-16 shrink-0 items-center justify-between gap-3 border-b border-line bg-paper/80 px-4 py-3 sm:px-6 overflow-hidden">
           <div className="min-w-0">
             <Link href="/chat" className="text-xs font-bold text-signal md:hidden">Volver a conversaciones</Link>
             <h1 className="truncate font-display text-3xl font-bold sm:text-4xl">{conversation.title}</h1>
@@ -116,7 +116,7 @@ export function ChatRoom({
         <div
           ref={scrollRef}
           onScroll={handleScroll}
-          className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6"
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-6 sm:px-6"
           aria-busy={pending}
           aria-label="Historial de la conversación"
         >
@@ -186,6 +186,12 @@ export function ChatRoom({
                 <button type="button" onClick={() => void sendMessage()} className="min-h-11 self-start rounded-lg border border-signal/40 px-3 text-signal hover:bg-signal/10 sm:self-auto">
                   Reintentar
                 </button>
+              </div>
+            ) : null}
+            {pending ? (
+              <div data-testid="sending-indicator" className="mb-2 flex items-center gap-2 text-sm font-semibold text-muted" role="status" aria-live="polite">
+                <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-control border-t-signal" aria-hidden="true" />
+                <span>Enviando…</span>
               </div>
             ) : null}
             <div className="flex items-end gap-2 rounded-2xl border border-control bg-paper p-2 focus-within:border-signal">
