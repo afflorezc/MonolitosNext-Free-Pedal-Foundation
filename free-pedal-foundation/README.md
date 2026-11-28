@@ -1,178 +1,225 @@
 # Free Pedal
 
-A Spanish-language cycling coach built with Next.js 16, React 19, Supabase, and a provider-abstracted AI runtime with Ollama, DeepSeek, and generic OpenAI-compatible providers such as OpenCode. It includes rider onboarding/profiles, persistent structured conversations, rich assistant artifacts, a training calendar, deterministic tools, and a complete admin surface.
+Aplicación web Full Stack de entrenamiento para ciclismo amateur con asistente de inteligencia artificial especializado, persistencia en Supabase, control de acceso por roles, herramientas de cálculo deterministas y calendario semanal de sesiones.
 
-## Stack
+## Integrantes
 
-- Next.js 16 App Router and Route Handlers
-- React 19, TypeScript, Tailwind CSS 4
-- Supabase Auth/PostgreSQL with cookie sessions and RLS
-- Ollama, DeepSeek, and OpenCode/OpenAI-compatible providers behind a server-only abstraction
-- Zod validation
-- Recharts, dynamically loaded for chart artifacts
-- Vitest and Playwright/axe
+- `Camilo Benavides Ramirez` — `camilo.benavides@udea.edu.co`
+- `[Nombre completo del integrante 2]` — `[correo2@institucion.edu]`
+- `[Nombre completo del integrante 3]` — `[correo3@institucion.edu]`
 
-## Local setup
+## Despliegue
 
-1. Install dependencies:
+- **URL pública de la aplicación:** `[URL de la aplicación desplegada en Vercel]`
+
+---
+
+## Especialidad y alcance del asistente
+
+**Especialidad:** Entrenamiento deportivo en ciclismo amateur (ruta, MTB, gravel y ciclismo indoor).
+
+**Alcance permitido:**
+- Planificación semanal, estructura de sesiones, volumen e intensidad.
+- Métricas y terminología del ciclismo (FTP, TSS, zonas de potencia, frecuencia cardíaca, cadencia, VO2max y umbral).
+- Nutrición e hidratación deportiva aplicadas al ciclismo.
+- Recuperación, descanso y prevención básica de sobrecarga.
+- Equipamiento, ajustes básicos y seguridad en carretera.
+
+**Límites del sistema:**
+- Rechaza y reconduce cualquier consulta ajena al dominio (programación, finanzas, matemáticas generales, historia, tareas académicas, entre otros).
+- No emite diagnósticos médicos ni prescribe tratamientos; ante dolor o lesión recomienda consultar a un profesional sanitario.
+- No inventa datos fisiológicos ausentes (por ejemplo, si el usuario no tiene FTP registrado, prioriza RPE o frecuencia cardíaca).
+
+---
+
+## Tecnologías y arquitectura
+
+### Stack tecnológico
+
+- **Frontend:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Recharts (carga dinámica para gráficos).
+- **Backend:** Next.js Route Handlers (`app/api/**`), validación estricta de entradas y salidas con Zod.
+- **Base de datos y autenticación:** Supabase (PostgreSQL, Supabase Auth con sesiones basadas en cookies y Row Level Security).
+- **Proveedores de IA:** Abstracción exclusivamente del lado del servidor compatible con OpenCode / OpenAI-compatible, DeepSeek y Ollama.
+- **Pruebas:** Vitest (pruebas unitarias y de contratos) y Playwright + axe-core (pruebas de extremo a extremo y accesibilidad).
+
+### Flujo de arquitectura
+
+```text
+Usuario (Navegador)
+   │
+   ▼  HTTPS + cookies de sesión
+Interfaz web (Next.js / React)
+   │
+   ▼  POST /api/conversations/[id]/messages
+API Backend (Route Handlers + Validación Zod + Rate Limit)
+   │
+   ├──► Clasificador de alcance (Scope Prompt)
+   ├──► Carga de perfil, resumen e historial (Supabase PostgreSQL)
+   ├──► Bucle acotado de herramientas deterministas (Zonas, TSS, Plan semanal)
+   ├──► Síntesis JSON validada por esquema (Proveedor de IA)
+   │
+   ▼
+Persistencia atómica en Supabase + Respuesta estructurada al cliente
+```
+
+Todas las credenciales de proveedores de IA (`OPENCODE_API_KEY`, `OPENAI_API_KEY`, `DEEPSEEK_API_KEY`) y la clave de servicio de Supabase permanecen exclusivamente en el servidor y nunca se exponen al navegador.
+
+---
+
+## Modelo de datos
+
+Las tablas principales en PostgreSQL (Supabase) son:
+
+- **`profiles`:** Datos de cuenta vinculados a `auth.users`, rol (`USER` o `ADMIN`), estado activo (`is_active`) y fecha de último acceso.
+- **`rider_profiles`:** Perfiles personales de atletas y perfiles de prueba administrados por `ADMIN`; almacena nivel, modalidad, objetivo, estado del FTP (`measured`, `estimated`, `unknown`), equipamiento y estado de onboarding.
+- **`conversations`:** Conversaciones con snapshot inmutable del perfil del ciclista, indicador de conversación real o de prueba (`is_test`), estado (`active` o `archived`), resumen incremental, modelo utilizado y contador de mensajes.
+- **`messages`:** Mensajes ordenados por secuencia con contenido en Markdown, respuesta estructurada del asistente, clasificación de alcance, trazas de llamadas a herramientas y consumo de tokens.
+- **`training_sessions`:** Sesiones guardadas en el calendario del usuario con clave idempotente (`source_key`), fecha, zona, duración, TSS estimado, estado y notas.
+- **`assistant_settings`:** Configuración global del asistente (proveedor, modelo, temperatura, límites de tokens y contexto, `system_prompt`, `scope_prompt`, `summary_prompt` y banderas de control).
+- **`admin_audit_log`:** Registro de auditoría para acciones administrativas sensibles (cambios de rol, activación/desactivación, restablecimiento de contraseñas y cambios de configuración del asistente).
+
+### Migraciones
+
+Deben aplicarse en orden dentro de Supabase:
+
+```text
+supabase/migrations/20261127000000_init_free_pedal.sql
+supabase/migrations/20261127130000_training_sessions.sql
+supabase/migrations/20261128100000_python_parity.sql
+supabase/migrations/20261128110000_fix_admin_user_role_cast.sql
+supabase/migrations/20261128120000_ai_provider_deepseek.sql
+supabase/migrations/20261128130000_openai_compatible_provider.sql
+```
+
+---
+
+## Proveedor de IA, System Prompt y herramientas
+
+### Proveedores soportados
+
+La selección de proveedor y modelo se gestiona en tiempo de ejecución desde `/admin/assistant` (almacenado en `assistant_settings`):
+
+- **OpenCode / OpenAI-compatible** (`provider: "openai"`): configurado por defecto para `beam-free` mediante `OPENCODE_API_KEY`, `OPENCODE_BASE_URL` / `OPENAI_BASE_URL` (`https://opencode.ai/inference/go/openai/v1`). Incluye control de esfuerzo de razonamiento (`reasoning_effort: "low"`) y respaldo automático si el proveedor rechaza parámetros opcionales.
+- **DeepSeek** (`provider: "deepseek"`): usa `DEEPSEEK_API_KEY` y `deepseek-flash` / `deepseek-chat`.
+- **Ollama** (`provider: "ollama"`): ejecución local para entornos de desarrollo autoalojados (`llama3.1`).
+
+### System Prompt y especialización
+
+El comportamiento del asistente se define en [lib/ai/prompts.ts](lib/ai/prompts.ts) mediante cuatro piezas principales:
+
+1. **`COACH_SYSTEM`:** Define la identidad (*Free Pedal Coach*), el dominio permitido en ciclismo amateur, los límites estrictos (rechazo de temas fuera de alcance, prohibición de diagnósticos médicos y de invención de datos), las instrucciones de invocación de herramientas y el estilo de respuesta en español internacional neutro.
+2. **`SCOPE_SYSTEM`:** Clasificador previo que evalúa si la consulta pertenece al dominio (`entrenamiento`, `nutricion`, `terminologia`, `rutina`, `recuperacion`, `equipamiento`, `seguridad` o `fuera_de_alcance`) y devuelve un JSON validado por esquema.
+3. **`COACH_RESPONSE_SYSTEM`:** Exige salida JSON estricta conforme a `COACH_RESPONSE_JSON_SCHEMA` (`estado`, `respuesta_directa`, `recomendaciones`, `plan_semanal`, `justificacion`, `supuestos`, `advertencias`, `preguntas_seguimiento`, `fuentes`).
+4. **`SUMMARY_SYSTEM`:** Resume incrementalmente las conversaciones cada 12 mensajes preservando objetivos, restricciones y decisiones sin inventar hechos.
+
+### Herramientas deterministas
+
+Las métricas numéricas no se delegan al criterio libre del modelo; se calculan en [lib/ai/tools.ts](lib/ai/tools.ts):
+- `calcular_zonas_potencia`: calcula las 7 zonas de Coggan a partir del FTP.
+- `calcular_tss`: estima el Training Stress Score e intensidad relativa de una sesión.
+- `generar_plan_semanal`: construye una distribución semanal adaptada al nivel, días disponibles, horas y objetivo.
+
+---
+
+## Funcionalidades por rol y rutas principales
+
+### Páginas de la aplicación
+
+- `/` — Página de presentación con vista de ejemplo del plan semanal.
+- `/login` y `/register` — Autenticación y registro con redirección a configuración inicial.
+- `/onboarding` y `/profile` — Captura y edición del perfil deportivo del ciclista.
+- `/chat` y `/chat/[id]` — Gestión de conversaciones y sala de chat con tablas, gráficos y planes guardables.
+- `/calendar` — Vista semanal de sesiones planificadas, completadas u omitidas.
+- `/tools` — Calculadoras deterministas directas de zonas, TSS y plan semanal.
+- `/admin`, `/admin/users`, `/admin/test-profiles`, `/admin/assistant`, `/admin/stats`, `/admin/audit` — Panel exclusivo para `ADMIN`.
+
+### Endpoints principales
+
+```text
+POST   /api/auth/register
+POST   /api/auth/login
+POST   /api/auth/logout
+PATCH  /api/auth/password
+
+GET/PUT/PATCH /api/profile/me
+POST          /api/profile/me/onboarding
+
+GET/POST         /api/conversations
+GET/PATCH/DELETE /api/conversations/[id]
+POST             /api/conversations/[id]/messages
+
+GET/POST     /api/calendar
+PATCH/DELETE /api/calendar/[id]
+POST         /api/plans/save
+POST         /api/tools/calculate
+
+GET/POST         /api/admin/users
+GET/PATCH        /api/admin/users/[id]
+POST             /api/admin/users/[id]/reset-password
+GET/POST         /api/admin/test-profiles
+POST             /api/admin/test-profiles/import
+GET/PATCH/DELETE /api/admin/test-profiles/[id]
+POST             /api/admin/test-profiles/[id]/duplicate
+GET/PUT          /api/admin/assistant
+GET              /api/admin/audit-log
+GET              /api/admin/stats/[group]
+```
+
+---
+
+## Instalación, configuración y ejecución local
+
+1. **Instalar dependencias** dentro del directorio de la aplicación (`free-pedal-foundation`):
 
    ```bash
    npm install
    ```
 
-2. Copy the environment template:
+2. **Configurar variables de entorno:** copiar `.env.example` a `.env.local` y completar las credenciales correspondientes (nunca publicar `.env` ni `.env.local` en el repositorio):
 
    ```bash
    cp .env.example .env.local
    ```
 
-3. Apply migrations in order:
+   Variables principales:
+   - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
+   - Proveedor remoto recomendado para despliegue: `OPENCODE_API_KEY`, `OPENCODE_BASE_URL`, `OPENCODE_MODELS_URL`, `OPENCODE_MODEL` (o `DEEPSEEK_API_KEY`)
+   - Proveedor local opcional: `OLLAMA_BASE_URL`
 
-   ```text
-   supabase/migrations/20261127000000_init_free_pedal.sql
-   supabase/migrations/20261127130000_training_sessions.sql
-   supabase/migrations/20261128100000_python_parity.sql
-   supabase/migrations/20261128110000_fix_admin_user_role_cast.sql
-   supabase/migrations/20261128120000_ai_provider_deepseek.sql
-   supabase/migrations/20261128130000_openai_compatible_provider.sql
-   ```
+3. **Aplicar migraciones en Supabase** en el orden listado en la sección de Modelo de datos y configurar `http://localhost:3000` (y la URL de producción) en *Authentication -> URL Configuration* de Supabase.
 
-4. Configure Supabase Auth allowed URLs, including `http://localhost:3000`.
-
-5. Keep Ollama as the default provider, or configure DeepSeek:
+4. **Ejecutar seed opcional (idempotente):**
 
    ```bash
-   ollama pull llama3.1
-   ollama serve
+   SEED_ADMIN_PASSWORD="..." SEED_USER_PASSWORD="..." npm run seed
    ```
 
-   For DeepSeek, set `DEEPSEEK_API_KEY` in `.env.local`. `DEEPSEEK_BASE_URL` defaults to `https://api.deepseek.com`, and `DEEPSEEK_MODEL` defaults to `deepseek-flash`.
+   Crea cuentas iniciales de demostración (`admin@example.com`, `principiante@example.com`, `intermedio@example.com`), perfiles y configuración inicial del asistente sin sobrescribir registros existentes.
 
-   For OpenCode or any OpenAI-compatible endpoint, configure:
-
-   ```env
-   OPENCODE_API_KEY=...
-   OPENAI_BASE_URL=https://opencode.ai/inference/go/openai/v1
-   OPENAI_MODELS_URL=https://opencode.ai/inference/go/v1/models
-   OPENAI_MODEL=beam-free
-   OPENAI_TIMEOUT=300000
-   ```
-
-   `OPENCODE_API_KEY` has priority over `OPENAI_API_KEY`. The client also falls back to `/v1/models` when the chat base URL ends in `/openai/v1`, retries without tools or JSON mode when a model rejects them, and omits DeepSeek-only parameters. Select the provider and its model in `/admin/assistant`; switching providers suggests a default model but never changes the saved model silently.
-
-6. Start Next.js:
+5. **Iniciar el servidor de desarrollo:**
 
    ```bash
    npm run dev
    ```
 
-Open `http://localhost:3000`.
+   Acceder a `http://localhost:3000`.
 
-## Optional seed
+---
 
-The seed is manual and idempotent. It requires explicit passwords and never runs automatically:
+## Seguridad y límites de uso
 
-```bash
-SEED_ADMIN_PASSWORD='...' \
-SEED_USER_PASSWORD='...' \
-npm run seed
-```
+- Validación de roles y propiedad de recursos en el servidor (los usuarios `USER` solo acceden a sus propias conversaciones, perfiles y calendario; las rutas `/api/admin/**` exigen rol `ADMIN`).
+- Políticas RLS en Supabase y mutaciones administrativas mediante funciones RPC transaccionales con registro en `admin_audit_log`.
+- Revocación global de sesiones ante cambios de contraseña, rol o estado activo.
+- Límite de tamaño de cuerpo JSON de 64 KiB (`413`), límite de tasa de 10 solicitudes por minuto y 2 concurrentes por usuario en el envío de mensajes (`429` con `Retry-After`).
 
-It creates or reuses a demo ADMIN, two USER accounts, personal/test rider profiles, and assistant settings. Do not use real credentials.
+---
 
-## Pages
+## Pruebas y verificación
 
-- `/` — landing page with local cycling imagery and a labeled synthetic preview.
-- `/login`, `/register` — authentication; registration continues to onboarding.
-- `/onboarding`, `/profile` — rider setup and editing.
-- `/chat`, `/chat/[id]` — structured, artifact-rich conversations.
-- `/calendar` — saved training sessions and week planning.
-- `/tools` — deterministic FTP-zone, TSS, and weekly-plan calculators.
-- `/admin`, `/admin/users`, `/admin/test-profiles` — administration.
-- `/admin/assistant`, `/admin/stats`, `/admin/audit` — runtime, aggregates, and audit history.
+La batería de casos de prueba del asistente (consultas de dominio, fuera de alcance e incertidumbre) y la guía de demostración se encuentran documentadas en [docs/pruebas-asistente.md](docs/pruebas-asistente.md).
 
-## Domain model
-
-- `rider_profiles`: personal/test profiles, FTP state, equipment, preferences, onboarding.
-- `conversations`: profile snapshot, real/test flag, status, incremental summary, model, message count.
-- `messages`: sequence, structured coach response, scope, tool calls, usage, legacy metadata/artifacts.
-- `training_sessions`: editable calendar state with idempotent `source_key`.
-- `assistant_settings`: provider, provider-specific model, temperature, token/context limits, prompts, scope/summary controls.
-- `admin_audit_log`: sensitive admin actions.
-
-The parity migration also adds owner/admin RLS and an admin-only `admin_stats(group, days)` aggregate function.
-
-## Agent flow
-
-1. Classify scope with the configured prompt.
-2. Load profile snapshot, summary, and recent messages.
-3. Run deterministic cycling tools with a bounded loop.
-4. Synthesize a validated structured coach response.
-5. Render Markdown plus artifacts.
-6. Atomically persist sequence, structured data, scope, tools, usage, and metadata.
-7. Incrementally update the conversation summary at trigger boundaries; summary failure never discards the saved turn.
-
-AI providers never author arbitrary HTML, SVG, or artifact JSON. DeepSeek and OpenAI-compatible requests use non-streaming chat completions, bounded timeouts, cancellation, function-calling fallback, and JSON-mode fallback. DeepSeek-only parameters are not sent to OpenAI-compatible endpoints.
-
-## API highlights
-
-```text
-PATCH /api/auth/password
-GET/PUT/PATCH /api/profile/me
-POST /api/profile/me/onboarding
-
-GET/POST /api/admin/users
-GET/PATCH /api/admin/users/[id]
-POST /api/admin/users/[id]/reset-password
-
-GET/POST /api/admin/test-profiles
-POST /api/admin/test-profiles/import
-GET/PATCH/DELETE /api/admin/test-profiles/[id]
-POST /api/admin/test-profiles/[id]/duplicate
-
-GET/PUT /api/admin/assistant
-GET /api/admin/audit-log
-GET /api/admin/stats/[group]
-```
-
-## Security behavior
-
-- Password changes, admin password resets, role changes, and active-state changes revoke all refresh sessions through Supabase Admin API with `global` scope.
-- Revocation by user ID uses an admin-generated magic link, server-side verification, and the resulting JWT; it does not delete the user or change their password.
-- The current client receives local sign-out when its own session is revoked. Existing access-token JWTs remain valid until expiry.
-- Personal profiles cannot be deleted. New conversations require an owned profile, matching role/kind, and a matching snapshot.
-- Direct authenticated writes are revoked for messages, rider profiles, and audit logs. User/test-profile admin mutations and audit inserts run in transactional service-role RPCs.
-- Assistant settings updates use a transactional RPC with server-side provider/model/range/prompt validation and an atomic audit insert; direct authenticated UPDATE is revoked.
-- Provider credentials (`DEEPSEEK_API_KEY`, `OPENCODE_API_KEY`, `OPENAI_API_KEY`) are server-only and are never returned by settings, health, logs, or API errors. Provider failures are mapped to safe typed codes for authentication, rate limits, timeouts, and upstream failures.
-- Choosing DeepSeek or an OpenAI-compatible provider sends prompts, recent conversation context, profile snapshots, and tool results to the configured endpoint. Use Ollama when that data must remain on a self-hosted runtime, and review the provider/data policy before enabling it.
-- Password resets use a durable audit outbox: a `pending` row is written before the Auth mutation, then finalized as `completed` or `failed`. If finalization fails after Auth succeeds, the pending row remains visible for reconciliation and the API returns `AUDIT_FINALIZATION_FAILED`.
-- Conversation owners can directly update only `title` and `status`; model, snapshot, counters, summary, and test flags are immutable.
-- The seed creates missing records only and never overwrites existing role, active state, completed profiles, assistant settings, or an existing ADMIN default test-profile selection.
-
-## Request and spend limits
-
-- JSON bodies are capped at 64 KiB; oversized requests return `413`.
-- Message POST allows 10 requests per user per 60 seconds and 2 concurrent requests.
-- `429` responses include `Retry-After`.
-- The limiter is per process/instance; production needs a distributed implementation.
-
-### Paid-provider cost controls
-
-Paid providers bill input and output tokens. A chat turn can make up to eight agent model calls: scope classification with a retry, the bounded tool loop, structured synthesis, and a repair attempt. Tool-result messages, retries, and repair prompts also consume tokens. Incremental summary generation can add one model call every 12 messages and sits outside the eight-call agent budget.
-
-Request and concurrency limits are not monetary spend caps. Operators must configure monetary spend limits separately and use provider budgets or alerts where available.
-
-Remote-provider operator checklist:
-
-1. Monitor provider usage and spend regularly; investigate unexpected growth before it reaches quota.
-2. Set a monetary spend limit and budget alerts where the provider offers them.
-3. Cap `Máximo de tokens` in `/admin/assistant` (`num_predict` for Ollama, `max_tokens` for DeepSeek and OpenAI-compatible providers).
-4. Keep the per-user rate/concurrency limits enabled and move them to a distributed limiter in production.
-5. If quota is exhausted, disable the assistant or switch providers instead of allowing unrestricted retries.
-
-Consult the provider documentation for current pricing and usage details; this project does not assume provider-specific billing features.
-
-## Verification
+Comandos de verificación técnica del proyecto:
 
 ```bash
 npm run lint
@@ -180,16 +227,4 @@ npm run typecheck
 npm test
 npm run build
 npm run test:e2e
-git diff --check
-bash -n supabase/tests/chat_turn_concurrency.sh
 ```
-
-Unit tests cover deterministic tools, artifact contracts, profile/FTP derivation, summary logic, admin rules, stats mappings, seed preservation, session revocation, structured repair, provider selection, OpenAI-compatible mapping/fallbacks/errors/cancellation, provider-aware settings, health, schemas, idempotency, and request limits.
-
-Playwright starts local production servers with preview enabled and disabled. It covers landing, long strings, rich chat, calendar, tools, onboarding, profile, test profiles, admin users/provider-settings/stats/audit, accessibility, reduced motion, and preview guards without remote Supabase, Ollama, or remote provider calls.
-
-`E2E_PREVIEW=true`, `E2E_PREVIEW_SECRET`, and the `x-e2e-preview-secret` header are required for preview routes and fixture API branches. Never enable preview mode in production.
-
-## Intentional deferred scope
-
-Strava/Garmin import, historical ride trends, drag-and-drop rescheduling, recurring plans, dark mode, and deployment remain outside this iteration.
