@@ -34,13 +34,13 @@ function SessionButton({ session, onSelect }: { session: TrainingSession; onSele
     <button
       type="button"
       onClick={onSelect}
-      className={`w-full min-w-0 break-words rounded-xl border p-3 text-left transition-colors hover:border-ink [overflow-wrap:anywhere] ${statusStyles[session.status]}`}
+      className={`w-full min-w-0 break-words rounded-xl border p-3 text-left transition-all duration-150 hover:border-ink hover:shadow-sm hover:-translate-y-0.5 [overflow-wrap:anywhere] ${statusStyles[session.status]}`}
     >
       <span className="flex min-w-0 w-full flex-col items-start gap-2">
-        <span data-session-title="true" className="w-full min-w-0 break-words font-bold leading-snug [overflow-wrap:anywhere]">{session.title}</span>
-        <span className="shrink-0 rounded-full bg-paper/80 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide">{statusLabels[session.status]}</span>
+        <span data-session-title="true" className="w-full min-w-0 break-words font-bold leading-snug text-ink [overflow-wrap:anywhere]">{session.title}</span>
+        <span className="shrink-0 rounded-full bg-paper/90 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-ink shadow-xs">{statusLabels[session.status]}</span>
       </span>
-      <span className="tabular mt-2 block text-xs text-muted">
+      <span className="tabular mt-2 block text-xs text-muted font-medium">
         {session.durationMinutes ? `${session.durationMinutes} min` : "Duración libre"}
         {session.zone ? ` · ${session.zone}` : ""}
         {session.estimatedTss !== null ? ` · ${Math.round(session.estimatedTss)} TSS` : ""}

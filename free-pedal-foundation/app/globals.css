@@ -44,9 +44,16 @@ body {
   color: #17352b;
 }
 
-:focus-visible {
-  outline: 3px solid #c94524;
-  outline-offset: 3px;
+:focus-visible:not(input):not(textarea) {
+  outline: 2px solid #bd3f20;
+  outline-offset: 2px;
+}
+
+input:focus,
+input:focus-visible,
+textarea:focus,
+textarea:focus-visible {
+  outline: none !important;
 }
 
 button,

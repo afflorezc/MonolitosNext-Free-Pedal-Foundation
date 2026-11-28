@@ -167,11 +167,11 @@ export function ConversationManager({ user, initialConversations, testProfiles =
               />
             </div>
             {filtered.length === 0 ? (
-              <p className="mt-6 rounded-xl border border-line bg-paper p-5 text-muted">No hay conversaciones que coincidan con la búsqueda.</p>
+              <p className="mt-6 rounded-2xl border border-line bg-paper p-6 text-muted shadow-sm">No hay conversaciones que coincidan con la búsqueda.</p>
             ) : (
-              <ul className="mt-6 divide-y divide-line border-y border-line">
+              <ul className="mt-6 space-y-3">
                 {filtered.map((conversation) => (
-                  <li key={conversation.id} className="grid gap-3 py-5 sm:grid-cols-[1fr_auto] sm:items-center">
+                  <li key={conversation.id} className="rounded-2xl border border-line/90 bg-paper p-5 shadow-[0_1px_3px_rgb(23_53_43/0.03)] transition-all hover:border-ink/40 hover:shadow-sm">
                     {editingId === conversation.id ? (
                       <form onSubmit={(event) => void renameConversation(event, conversation)} className="flex flex-col gap-2 sm:flex-row">
                         <label htmlFor={`rename-${conversation.id}`} className="sr-only">Nuevo nombre</label>
@@ -182,40 +182,54 @@ export function ConversationManager({ user, initialConversations, testProfiles =
                           maxLength={120}
                           required
                           autoFocus
-                          className="min-h-11 min-w-0 flex-1 rounded-xl border border-control bg-paper px-3 focus:border-signal"
+                          className="min-h-11 min-w-0 flex-1 rounded-xl border border-control bg-paper px-3 text-ink focus:border-signal focus:outline-none"
                         />
                         <div className="flex gap-2">
-                          <button type="submit" disabled={pendingId === conversation.id} className="min-h-11 rounded-xl bg-ink px-4 text-sm font-bold text-white disabled:opacity-60">Guardar</button>
-                          <button type="button" onClick={() => setEditingId(null)} className="min-h-11 rounded-xl border border-control px-4 text-sm font-bold">Cancelar</button>
+                          <button type="submit" disabled={pendingId === conversation.id} className="min-h-11 rounded-xl bg-ink px-4 text-sm font-bold text-white transition-colors hover:bg-signal disabled:opacity-60">Guardar</button>
+                          <button type="button" onClick={() => setEditingId(null)} className="min-h-11 rounded-xl border border-control px-4 text-sm font-bold text-ink transition-colors hover:border-ink">Cancelar</button>
                         </div>
                       </form>
                     ) : (
-                      <>
-                        <Link href={`/chat/${conversation.id}`} className="group min-w-0 rounded-lg py-1">
-                          <span className="block break-words font-display text-3xl font-bold group-hover:text-signal">{conversation.title}</span>
-                          <span className="mt-1 block text-xs text-muted">Actualizada el {formatDate(conversation.updatedAt)}</span>
-                          <span className="mt-2 inline-flex rounded-full bg-canvas px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide">{conversation.isTest ? "Test" : "Real"} · {conversation.status}</span>
+                      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                        <Link href={`/chat/${conversation.id}`} className="group min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="block break-words font-display text-2xl sm:text-3xl font-bold text-ink group-hover:text-signal transition-colors">{conversation.title}</span>
+                          </div>
+                          <div className="mt-2 flex flex-wrap items-center gap-2.5 text-xs text-muted">
+                            <span>Actualizada el {formatDate(conversation.updatedAt)}</span>
+                            <span>·</span>
+                            <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                              conversation.isTest ? "bg-signal/10 text-signal" : "bg-sky/30 text-ink"
+                            }`}>
+                              {conversation.isTest ? "Perfil Test" : "Atleta Real"}
+                            </span>
+                            <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                              conversation.status === "active" ? "bg-success/15 text-success" : "bg-canvas text-muted"
+                            }`}>
+                              {conversation.status === "active" ? "Activa" : "Archivada"}
+                            </span>
+                          </div>
                         </Link>
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2 shrink-0 border-t border-line/50 pt-3 sm:border-0 sm:pt-0">
                           {confirmDeleteId === conversation.id ? (
                             <>
-                              <span className="text-sm font-semibold text-signal">¿Eliminar?</span>
-                              <button type="button" onClick={() => void deleteConversation(conversation)} disabled={pendingId === conversation.id} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-signal px-4 text-sm font-bold text-white disabled:opacity-60">
-                                <TrashIcon className="h-4 w-4" /> Confirmar
+                              <span className="text-xs font-bold text-signal">¿Confirmar eliminación?</span>
+                              <button type="button" onClick={() => void deleteConversation(conversation)} disabled={pendingId === conversation.id} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-signal px-3.5 text-xs font-bold text-white transition-colors hover:bg-ink disabled:opacity-60">
+                                <TrashIcon className="h-3.5 w-3.5" /> Sí, eliminar
                               </button>
-                              <button type="button" onClick={() => setConfirmDeleteId(null)} className="min-h-11 rounded-xl border border-control px-4 text-sm font-bold">Cancelar</button>
+                              <button type="button" onClick={() => setConfirmDeleteId(null)} className="min-h-10 rounded-xl border border-control px-3 text-xs font-bold text-ink hover:border-ink">Cancelar</button>
                             </>
                           ) : (
                             <>
-                              <button type="button" onClick={() => { setEditingId(conversation.id); setRenameValue(conversation.title); }} className="min-h-11 rounded-xl border border-control px-4 text-sm font-bold hover:border-ink">Renombrar</button>
-                               <button type="button" onClick={() => void archiveConversation(conversation)} disabled={pendingId === conversation.id} className="min-h-11 rounded-xl border border-control px-4 text-sm font-bold hover:border-ink">{conversation.status === "active" ? "Archivar" : "Reabrir"}</button>
-                              <button type="button" onClick={() => void deleteConversation(conversation)} className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-bold text-signal hover:bg-signal/5">
-                                <TrashIcon className="h-4 w-4" /> Eliminar
+                              <button type="button" onClick={() => { setEditingId(conversation.id); setRenameValue(conversation.title); }} className="min-h-10 rounded-xl border border-line bg-canvas/40 px-3.5 text-xs font-bold text-ink transition-colors hover:border-ink hover:bg-paper">Renombrar</button>
+                              <button type="button" onClick={() => void archiveConversation(conversation)} disabled={pendingId === conversation.id} className="min-h-10 rounded-xl border border-line bg-canvas/40 px-3.5 text-xs font-bold text-ink transition-colors hover:border-ink hover:bg-paper">{conversation.status === "active" ? "Archivar" : "Reabrir"}</button>
+                              <button type="button" onClick={() => void deleteConversation(conversation)} className="inline-flex min-h-10 items-center gap-1 rounded-xl px-2.5 text-xs font-bold text-signal transition-colors hover:bg-signal/10">
+                                <TrashIcon className="h-3.5 w-3.5" /> Eliminar
                               </button>
                             </>
                           )}
                         </div>
-                      </>
+                      </div>
                     )}
                   </li>
                 ))}

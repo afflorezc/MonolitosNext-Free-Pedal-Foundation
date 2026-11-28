@@ -17,7 +17,7 @@ const tabs: Array<{ id: ToolName; label: string }> = [
   { id: "weekly_plan", label: "Plan semanal" },
 ];
 
-const inputClass = "min-h-12 w-full rounded-xl border border-control bg-paper px-4 focus:border-signal";
+const inputClass = "min-h-12 w-full rounded-xl border border-control/80 bg-paper px-4 font-medium transition-all focus:border-signal focus:outline-none focus:ring-2 focus:ring-signal/15";
 
 export function ToolsWorkspace() {
   const [activeTool, setActiveTool] = useState<ToolName>("power_zones");
