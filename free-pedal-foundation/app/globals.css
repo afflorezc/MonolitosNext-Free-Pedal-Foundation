@@ -182,6 +182,17 @@ textarea {
   overscroll-behavior-inline: contain;
 }
 
+.tab-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: none;
+}
+
+.tab-scroll::-webkit-scrollbar {
+  display: none;
+}
+
 dialog::backdrop {
   background: rgb(23 53 43 / 0.62);
 }

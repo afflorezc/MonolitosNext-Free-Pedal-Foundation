@@ -54,14 +54,15 @@ export function AdminUsers({ initialUsers }: { initialUsers: AdminUser[] }) {
 
   return (
     <div>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div><p className="text-xs font-bold uppercase tracking-[0.14em] text-signal">Cuentas y permisos</p><h1 className="mt-2 font-display text-5xl font-bold">Usuarios</h1></div>
-        <button type="button" onClick={() => void load()} className="min-h-11 rounded-xl border border-control bg-paper px-4 font-bold">Aplicar filtros</button>
+      <div>
+        <p className="text-xs font-bold uppercase tracking-[0.14em] text-signal">Cuentas y permisos</p>
+        <h1 className="mt-2 font-display text-5xl font-bold">Usuarios</h1>
       </div>
-      <div className="mt-6 grid gap-3 sm:grid-cols-3">
-        <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar nombre o correo" className="min-h-12 rounded-xl border border-control bg-paper px-4" />
-        <select value={role} onChange={(event) => setRole(event.target.value)} className="min-h-12 rounded-xl border border-control bg-paper px-4"><option value="">Todos los roles</option><option value="USER">USER</option><option value="ADMIN">ADMIN</option></select>
-        <select value={active} onChange={(event) => setActive(event.target.value)} className="min-h-12 rounded-xl border border-control bg-paper px-4"><option value="">Todos los estados</option><option value="true">Activos</option><option value="false">Inactivos</option></select>
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+        <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar nombre o correo" className="min-h-12 flex-1 rounded-xl border border-control bg-paper px-4" />
+        <select value={role} onChange={(event) => setRole(event.target.value)} className="min-h-12 flex-1 rounded-xl border border-control bg-paper px-4"><option value="">Todos los roles</option><option value="USER">USER</option><option value="ADMIN">ADMIN</option></select>
+        <select value={active} onChange={(event) => setActive(event.target.value)} className="min-h-12 flex-1 rounded-xl border border-control bg-paper px-4"><option value="">Todos los estados</option><option value="true">Activos</option><option value="false">Inactivos</option></select>
+        <button type="button" onClick={() => void load()} className="min-h-12 shrink-0 rounded-xl border border-control bg-paper px-4 font-semibold text-ink transition-colors hover:border-signal hover:text-signal sm:ml-auto">Aplicar filtros</button>
       </div>
       {error ? <p role="alert" className="mt-4 rounded-xl border border-signal/30 bg-signal/5 p-3 text-sm font-semibold text-signal">{error}</p> : null}
       <div className="artifact-scroll mt-6 rounded-2xl border border-line bg-paper">

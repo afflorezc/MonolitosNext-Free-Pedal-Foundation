@@ -246,8 +246,8 @@ export function normalizeTestProfileCreate(input: TestProfileCreateInput): Rider
   };
   const next = applyFields(base, input);
   if (next.level !== null) {
-    next.levelSource = "admin";
-    next.levelConfidence = "high";
+    next.levelSource = input.levelSource ?? "admin";
+    next.levelConfidence = input.levelConfidence ?? "high";
   }
   return next;
 }

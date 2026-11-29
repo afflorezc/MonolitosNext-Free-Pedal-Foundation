@@ -47,6 +47,35 @@ describe("rider profile derivation", () => {
     expect(profile.onboardingCompleted).toBe(true);
   });
 
+  it("respeta la fuente y confianza del nivel definidas por el administrador", () => {
+    const profile = normalizeTestProfileCreate({
+      label: "Perfil con metadata",
+      isDefault: false,
+      level: "experto",
+      levelSource: "self_reported",
+      levelConfidence: "low",
+    });
+    expect(profile.level).toBe("experto");
+    expect(profile.levelSource).toBe("self_reported");
+    expect(profile.levelConfidence).toBe("low");
+  });
+
+  it("keeps estimated FTP ranges supplied by the admin form", () => {
+    const profile = normalizeTestProfileCreate({
+      label: "Perfil estimado",
+      isDefault: false,
+      ftpStatus: "estimated",
+      ftpEstimatedWatts: 175,
+      ftpEstimatedMinWatts: 154,
+      ftpEstimatedMaxWatts: 196,
+      ftpConfidence: "low",
+    });
+    expect(profile.ftpStatus).toBe("estimated");
+    expect(profile.ftpEstimatedWatts).toBe(175);
+    expect(profile.ftpEstimatedMinWatts).toBe(154);
+    expect(profile.ftpEstimatedMaxWatts).toBe(196);
+  });
+
   it("re-derives level and estimated FTP after profile updates", () => {
     const updated = applyProfileUpdate({ ...testRiderProfile, ftpStatus: "estimated", ftpWatts: null }, { weeklyHours: 9, experienceMonths: 72, weightKg: 75 });
     expect(updated.level).toBe("experto");

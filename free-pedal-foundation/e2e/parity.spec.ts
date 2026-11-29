@@ -45,8 +45,11 @@ test("admin can create and duplicate owned test profiles", async ({ page }) => {
     await route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({ profile: duplicate }) });
   });
   await page.goto("/e2e-preview?view=admin-test-profiles");
-  await page.getByPlaceholder("Etiqueta").fill("Nuevo perfil");
-  await page.getByRole("button", { name: "Crear perfil" }).click();
+  await page.getByPlaceholder("Nombre").fill("Nuevo perfil");
+  await page.getByRole("button", { name: "Nuevo perfil" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Crear perfil" }).click();
   await expect(page.getByRole("heading", { name: "Nuevo perfil" })).toBeVisible();
   await page.getByRole("button", { name: "Duplicar" }).last().click();
   await expect(page.getByRole("heading", { name: "Nuevo perfil (copia)" })).toBeVisible();
@@ -90,9 +93,9 @@ test("admin assistant settings and aggregate stats render without remote calls",
   expect(settingsPayload).toMatchObject({ provider: "deepseek", model: "deepseek-flash", temperature: 0.4 });
   await page.screenshot({ path: testInfo.outputPath("admin-assistant.png"), fullPage: true });
   await page.goto("/e2e-preview?view=admin-stats");
-  await page.getByRole("button", { name: "users", exact: true }).click();
-  await expect(page.getByText("totalUsers", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Usuarios", exact: true }).click();
+  await expect(page.getByText("Total de Usuarios", { exact: true })).toBeVisible();
   await expect(page.getByText("3", { exact: true }).first()).toBeVisible();
   await page.goto("/e2e-preview?view=admin-audit");
-  await expect(page.getByText("test_profile.created", { exact: true })).toBeVisible();
+  await expect(page.getByText("Perfil de Prueba Creado", { exact: true })).toBeVisible();
 });

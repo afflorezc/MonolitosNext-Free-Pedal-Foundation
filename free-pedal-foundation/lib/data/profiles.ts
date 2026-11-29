@@ -142,6 +142,17 @@ export async function onboardPersonalProfile(userId: string, input: OnboardingIn
 }
 
 export async function updatePersonalProfile(userId: string, input: ProfileUpdateInput): Promise<RiderProfile> {
+  if (input.levelSource !== undefined || input.levelConfidence !== undefined) {
+    throw new AppError("No podés definir la fuente ni la confianza del nivel.", 400, "FORBIDDEN_LEVEL_METADATA");
+  }
+  if (
+    input.ftpStatus === "estimated"
+    || input.ftpEstimatedWatts != null
+    || input.ftpEstimatedMinWatts != null
+    || input.ftpEstimatedMaxWatts != null
+  ) {
+    throw new AppError("Solo podés informar un FTP medido.", 400, "INVALID_FTP_ESTIMATE");
+  }
   const current = await getPersonalProfile(userId);
   const next = applyProfileUpdate(current, input);
   const service = createServiceClient();
@@ -211,8 +222,11 @@ export async function updateTestProfile(adminId: string, id: string, input: Test
   }
   const next = applyProfileUpdate({ ...current, label: input.label ?? current.label, isDefault: input.isDefault ?? current.isDefault }, input);
   if (input.level !== undefined && input.level !== null) {
-    next.levelSource = "admin";
-    next.levelConfidence = "high";
+    next.levelSource = input.levelSource ?? "admin";
+    next.levelConfidence = input.levelConfidence ?? "high";
+  } else {
+    if (input.levelSource !== undefined) next.levelSource = input.levelSource;
+    if (input.levelConfidence !== undefined) next.levelConfidence = input.levelConfidence;
   }
   const service = createServiceClient();
   const { data, error } = await service.rpc("admin_update_test_profile_rpc", {

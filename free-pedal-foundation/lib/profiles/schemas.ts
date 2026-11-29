@@ -5,6 +5,7 @@ export const modalitySchema = z.enum(["ruta", "mtb", "gravel", "indoor"]);
 export const goalSchema = z.enum(["fondo", "resistencia", "potencia", "velocidad", "general", "salud"]);
 export const ftpStatusSchema = z.enum(["measured", "estimated", "unknown"]);
 export const confidenceSchema = z.enum(["low", "medium", "high"]);
+export const levelSourceSchema = z.enum(["derived", "self_reported", "admin"]);
 export const trainingBasisSchema = z.enum(["power", "heart_rate", "rpe"]);
 
 const nullableText = (max: number) => z.string().trim().max(max).nullable().optional();
@@ -14,9 +15,13 @@ export const profileFieldsSchema = z.strictObject({
   ftpWatts: z.number().int().min(50).max(2000).nullable().optional(),
   ftpStatus: ftpStatusSchema.nullable().optional(),
   ftpEstimatedWatts: z.number().int().min(50).max(2000).nullable().optional(),
+  ftpEstimatedMinWatts: z.number().int().min(50).max(2000).nullable().optional(),
+  ftpEstimatedMaxWatts: z.number().int().min(50).max(2000).nullable().optional(),
   ftpConfidence: confidenceSchema.nullable().optional(),
   weightKg: z.number().min(30).max(200).nullable().optional(),
   level: riderLevelSchema.nullable().optional(),
+  levelSource: levelSourceSchema.nullable().optional(),
+  levelConfidence: confidenceSchema.nullable().optional(),
   modality: modalitySchema.nullable().optional(),
   goal: goalSchema.nullable().optional(),
   availableDays: z.number().int().min(1).max(7).nullable().optional(),

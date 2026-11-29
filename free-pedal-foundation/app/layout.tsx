@@ -11,7 +11,12 @@ export const metadata: Metadata = {
     template: "%s · Free Pedal",
   },
   description:
-    "Asistente de entrenamiento de ciclismo amateur para planificar sesiones, interpretar FTP, TSS y zonas, y gestionar la recuperación.",
+    "Asistente de entrenamiento de ciclismo amateur",
+  icons: {
+    icon: "/icon.svg",
+    shortcut: "/icon.svg",
+    apple: "/icon.png",
+  },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
