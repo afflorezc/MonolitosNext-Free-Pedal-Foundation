@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { TagInput } from "@/components/profile/tag-input";
 import { estimateFtpRange } from "@/lib/profiles/derivation";
 import type { Confidence, FtpStatus, RiderLevel, RiderProfile, TrainingBasis } from "@/lib/types";
@@ -99,15 +99,98 @@ export function RiderProfileForm({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [confirmMode, setConfirmMode] = useState<"estimate" | "power" | null>(null);
+  const [pendingSubmission, setPendingSubmission] = useState<ProfileFormSubmission | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const confirmDialogRef = useRef<HTMLDialogElement>(null);
 
   const weight = numberOrNull(weightKg);
   const selectedLevel = (level || null) as RiderLevel | null;
   const estimate = ftpStatus === "estimated" ? estimateFtpRange(weight, selectedLevel) : null;
+  const estimateForConfirmation = estimateFtpRange(weight, selectedLevel);
+
+  useEffect(() => {
+    if (!confirmOpen) return;
+    const bodyOverflow = document.body.style.overflow;
+    const htmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = bodyOverflow;
+      document.documentElement.style.overflow = htmlOverflow;
+    };
+  }, [confirmOpen]);
+
+  function resetConfirmation() {
+    setConfirmOpen(false);
+    setConfirmMode(null);
+    setPendingSubmission(null);
+  }
+
+  function openConfirmation(mode: "estimate" | "power", payload: ProfileFormSubmission) {
+    setPendingSubmission(payload);
+    setConfirmMode(mode);
+    setConfirmOpen(true);
+    confirmDialogRef.current?.showModal();
+  }
+
+  function closeConfirmation() {
+    confirmDialogRef.current?.close();
+    resetConfirmation();
+  }
+
+  async function commit(payload: ProfileFormSubmission) {
+    setPending(true);
+    setError(null);
+    setSaved(false);
+    try {
+      await onSubmit(payload);
+      setSaved(true);
+      onSuccess?.();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "No se pudo guardar el perfil.");
+    } finally {
+      setPending(false);
+      setPendingSubmission(null);
+    }
+  }
+
+  function confirmPowerMeter(usedPowerMeter: boolean) {
+    if (!pendingSubmission) return;
+    const payload = { ...pendingSubmission, ftpConfidence: usedPowerMeter ? "high" as const : "medium" as const };
+    closeConfirmation();
+    void commit(payload);
+  }
+
+  function confirmEstimate(shouldEstimate: boolean) {
+    if (!pendingSubmission) return;
+    const base = pendingSubmission;
+    if (!shouldEstimate) {
+      closeConfirmation();
+      void commit(base);
+      return;
+    }
+    if (!estimateForConfirmation) {
+      closeConfirmation();
+      setError("Para estimar el FTP necesitás peso y nivel.");
+      return;
+    }
+    const [minimum, maximum, midpoint] = estimateForConfirmation;
+    closeConfirmation();
+    void commit({
+      ...base,
+      ftpStatus: "estimated",
+      ftpWatts: null,
+      ftpEstimatedWatts: midpoint,
+      ftpEstimatedMinWatts: minimum,
+      ftpEstimatedMaxWatts: maximum,
+      ftpConfidence: "low",
+    });
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
-    setPending(true);
     setError(null);
     setSaved(false);
 
@@ -158,26 +241,34 @@ export function RiderProfileForm({
           payload.ftpEstimatedMaxWatts = null;
           payload.ftpConfidence = null;
         }
-      } else {
-        const ftp = numberOrNull(ftpWatts);
-        if (ftp !== null) {
-          if (ftp < 50 || ftp > 2000) throw new Error("El FTP medido debe estar entre 50 y 2000 W.");
-          payload.ftpStatus = "measured";
-          payload.ftpWatts = ftp;
-          payload.ftpEstimatedWatts = null;
-          payload.ftpEstimatedMinWatts = null;
-          payload.ftpEstimatedMaxWatts = null;
-          payload.ftpConfidence = "medium";
-        }
+
+        await commit(payload);
+        return;
       }
 
-      await onSubmit(payload);
-      setSaved(true);
-      onSuccess?.();
+      const ftp = numberOrNull(ftpWatts);
+      if (ftp !== null) {
+        if (ftp < 50 || ftp > 2000) throw new Error("El FTP medido debe estar entre 50 y 2000 W.");
+        openConfirmation("power", {
+          ...payload,
+          ftpStatus: "measured",
+          ftpWatts: ftp,
+          ftpEstimatedWatts: null,
+          ftpEstimatedMinWatts: null,
+          ftpEstimatedMaxWatts: null,
+          ftpConfidence: "medium",
+        });
+        return;
+      }
+
+      if (weight !== null && selectedLevel !== null) {
+        openConfirmation("estimate", payload);
+        return;
+      }
+
+      await commit(payload);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "No se pudo guardar el perfil.");
-    } finally {
-      setPending(false);
     }
   }
 
@@ -208,11 +299,18 @@ export function RiderProfileForm({
           </div>
         ) : null}
 
-        {ftpStatus === "measured" ? (
+        {isAdmin && ftpStatus === "measured" ? (
           <div>
             <label htmlFor="profile-ftp" className="mb-2 block text-sm font-bold">FTP medido (W)</label>
             <input id="profile-ftp" type="number" min="50" max="2000" value={ftpWatts} onChange={(event) => setFtpWatts(event.target.value)} className={inputClass} />
-            {!isAdmin ? <p className="mt-2 text-xs text-muted">Dejalo vacío para conservar el FTP actual.</p> : null}
+          </div>
+        ) : null}
+
+        {!isAdmin ? (
+          <div>
+            <label htmlFor="profile-ftp" className="mb-2 block text-sm font-bold">FTP medido (W)</label>
+            <input id="profile-ftp" type="number" min="50" max="2000" value={ftpWatts} onChange={(event) => setFtpWatts(event.target.value)} className={inputClass} />
+            <p className="mt-2 text-xs text-muted">Opcional. Si lo dejás vacío y tenés peso y nivel, te preguntaremos si querés estimarlo.</p>
           </div>
         ) : null}
 
@@ -330,6 +428,70 @@ export function RiderProfileForm({
           {pending ? "Guardando…" : submitLabel}
         </button>
       </div>
+
+      <dialog
+        ref={confirmDialogRef}
+        aria-labelledby="ftp-confirm-title"
+        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-line bg-paper p-0 text-ink shadow-overlay backdrop:bg-ink/60"
+        onClose={() => resetConfirmation()}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) closeConfirmation();
+        }}
+      >
+        <div className="p-5 sm:p-6">
+          <h2 id="ftp-confirm-title" className="font-display text-2xl font-bold">
+            {confirmMode === "estimate" ? "Estimar FTP" : "Confianza del FTP"}
+          </h2>
+
+          {confirmMode === "estimate" ? (
+            <>
+              <p className="mt-3 text-sm text-muted">
+                No ingresaste un FTP. ¿Querés estimarlo a partir de tu peso y nivel?
+              </p>
+              {estimateForConfirmation ? (
+                <p className="mt-3 rounded-xl border border-line bg-canvas/60 p-3 text-sm">
+                  Rango orientativo: <strong>{estimateForConfirmation[0]}–{estimateForConfirmation[1]} W</strong>
+                  <br />
+                  Punto medio: <strong>{estimateForConfirmation[2]} W</strong>
+                </p>
+              ) : (
+                <p className="mt-3 rounded-xl border border-warning/30 bg-warning/5 p-3 text-sm text-warning">
+                  Necesitás peso y nivel para calcular la estimación.
+                </p>
+              )}
+            </>
+          ) : (
+            <p className="mt-3 text-sm text-muted">
+              ¿Usaste un potenciómetro en el test de FTP? Si respondés que sí, la confianza será alta; si no, será media.
+            </p>
+          )}
+
+          <div className="mt-5 flex flex-col gap-2">
+            {confirmMode === "estimate" ? (
+              <>
+                <button type="button" onClick={() => confirmEstimate(true)} className="min-h-11 rounded-xl bg-signal px-4 font-bold text-white transition-colors hover:bg-ink">
+                  Sí, estimar FTP
+                </button>
+                <button type="button" onClick={() => confirmEstimate(false)} className="min-h-11 rounded-xl border border-control px-4 font-semibold transition-colors hover:border-ink">
+                  No, guardar sin FTP
+                </button>
+              </>
+            ) : (
+              <>
+                <button type="button" onClick={() => confirmPowerMeter(true)} className="min-h-11 rounded-xl bg-signal px-4 font-bold text-white transition-colors hover:bg-ink">
+                  Sí, confianza alta
+                </button>
+                <button type="button" onClick={() => confirmPowerMeter(false)} className="min-h-11 rounded-xl border border-control px-4 font-semibold transition-colors hover:border-ink">
+                  No, confianza media
+                </button>
+              </>
+            )}
+            <button type="button" onClick={closeConfirmation} className="min-h-11 rounded-xl border border-control px-4 font-semibold text-muted transition-colors hover:border-ink hover:text-ink">
+              Cancelar
+            </button>
+          </div>
+        </div>
+      </dialog>
     </form>
   );
 }

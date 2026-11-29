@@ -91,7 +91,7 @@ export function CalendarView({
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-signal">Tu entrenamiento</p>
           <h1 className="mt-2 font-display text-5xl font-bold sm:text-6xl">Calendario</h1>
-          <p className="mt-2 text-muted">{formatWeekRange(weekStart, timeZone)} · {timeZone}</p>
+          <p className="mt-2 text-muted">{formatWeekRange(weekStart, timeZone)}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={() => navigate(addDaysToDateOnly(weekStart, -7))} disabled={pending} aria-label="Semana anterior" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-control bg-paper hover:border-ink disabled:opacity-60">
@@ -107,12 +107,13 @@ export function CalendarView({
       <div className="mt-7 grid gap-3 sm:grid-cols-3">
         {[
           ["Sesiones", String(sessions.length)],
-          ["TSS estimado", String(Math.round(totalTss))],
+          ["TSS Estimado", String(Math.round(totalTss))],
           ["Completadas", String(sessions.filter((session) => session.status === "completed").length)],
         ].map(([label, value]) => (
-          <div key={label} className="rounded-2xl border border-line bg-paper p-4">
-            <p className="text-sm text-muted">{label}</p>
-            <p className="tabular mt-1 text-3xl font-bold">{value}</p>
+          <div key={label} className="relative overflow-hidden rounded-2xl border border-line bg-paper p-4 shadow-[0_8px_24px_rgb(23_53_43/0.05)] transition-colors hover:border-signal/50">
+            <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-signal/75" />
+            <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-muted">{label}</p>
+            <p className="tabular mt-2 text-3xl font-bold text-ink">{value}</p>
           </div>
         ))}
       </div>

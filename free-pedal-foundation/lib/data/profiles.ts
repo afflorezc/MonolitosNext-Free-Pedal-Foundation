@@ -7,7 +7,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 import type { Database } from "@/lib/supabase/types";
 import type { RiderProfile } from "@/lib/types";
 import { assertUniqueLabels } from "@/lib/admin/rules";
-import { applyProfileUpdate, buildOnboardedProfile, normalizeTestProfileCreate } from "@/lib/profiles/derivation";
+import { applyProfileUpdate, buildOnboardedProfile, estimateFtpRange, normalizeTestProfileCreate } from "@/lib/profiles/derivation";
 import type {
   profileOnboardingSchema,
   profileUpdateSchema,
@@ -145,16 +145,47 @@ export async function updatePersonalProfile(userId: string, input: ProfileUpdate
   if (input.levelSource !== undefined || input.levelConfidence !== undefined) {
     throw new AppError("No podés definir la fuente ni la confianza del nivel.", 400, "FORBIDDEN_LEVEL_METADATA");
   }
-  if (
-    input.ftpStatus === "estimated"
-    || input.ftpEstimatedWatts != null
-    || input.ftpEstimatedMinWatts != null
-    || input.ftpEstimatedMaxWatts != null
-  ) {
-    throw new AppError("Solo podés informar un FTP medido.", 400, "INVALID_FTP_ESTIMATE");
-  }
   const current = await getPersonalProfile(userId);
-  const next = applyProfileUpdate(current, input);
+  let normalized: ProfileUpdateInput = { ...input };
+
+  if (input.ftpStatus === "estimated") {
+    const estimate = estimateFtpRange(input.weightKg ?? current.weightKg, input.level ?? current.level);
+    if (!estimate) {
+      throw new AppError("Para estimar el FTP necesitás peso y nivel.", 400, "FTP_ESTIMATE_REQUIRES_WEIGHT_LEVEL");
+    }
+    const [minimum, maximum, midpoint] = estimate;
+    normalized = {
+      ...normalized,
+      ftpStatus: "estimated",
+      ftpWatts: null,
+      ftpEstimatedWatts: midpoint,
+      ftpEstimatedMinWatts: minimum,
+      ftpEstimatedMaxWatts: maximum,
+      ftpConfidence: "low",
+    };
+  } else if (input.ftpStatus === "measured") {
+    if (input.ftpWatts == null) {
+      throw new AppError("Ingresá un FTP medido válido.", 400, "FTP_REQUIRED");
+    }
+    normalized = {
+      ...normalized,
+      ftpEstimatedWatts: null,
+      ftpEstimatedMinWatts: null,
+      ftpEstimatedMaxWatts: null,
+      ftpConfidence: input.ftpConfidence ?? "medium",
+    };
+  } else if (input.ftpStatus === "unknown") {
+    normalized = {
+      ...normalized,
+      ftpWatts: null,
+      ftpEstimatedWatts: null,
+      ftpEstimatedMinWatts: null,
+      ftpEstimatedMaxWatts: null,
+      ftpConfidence: null,
+    };
+  }
+
+  const next = applyProfileUpdate(current, normalized);
   const service = createServiceClient();
   const { data, error } = await service.rpc("update_personal_profile_rpc", {
     p_user_id: userId,

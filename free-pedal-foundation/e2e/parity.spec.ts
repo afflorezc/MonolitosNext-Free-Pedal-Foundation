@@ -24,8 +24,11 @@ test("profile editor saves FTP and equipment changes", async ({ page }) => {
   await page.goto("/e2e-preview?view=profile");
   await page.getByLabel("FTP medido (W)").fill("240");
   await page.getByRole("button", { name: "Guardar cambios" }).click();
+  const confirmation = page.getByRole("dialog", { name: "Confianza del FTP" });
+  await expect(confirmation).toBeVisible();
+  await confirmation.getByRole("button", { name: "Sí, confianza alta" }).click();
   await expect(page.getByRole("status")).toContainText("Perfil actualizado");
-  expect(payload).toMatchObject({ ftpWatts: 240, trainingBasis: "power" });
+  expect(payload).toMatchObject({ ftpWatts: 240, trainingBasis: "power", ftpConfidence: "high", ftpStatus: "measured" });
 });
 
 test("admin can create and duplicate owned test profiles", async ({ page }) => {

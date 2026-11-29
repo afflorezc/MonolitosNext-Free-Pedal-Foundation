@@ -6,6 +6,7 @@ import { AppShell } from "@/components/app-shell";
 import { OnboardingForm } from "@/components/profile/onboarding-form";
 import { requireActiveUserPage } from "@/lib/auth/dal";
 import { getPersonalProfile } from "@/lib/data/profiles";
+import { ONBOARDING_DESCRIPTION } from "@/lib/profiles/onboarding-copy";
 
 export const metadata: Metadata = { title: "Onboarding" };
 
@@ -23,7 +24,7 @@ async function OnboardingContent() {
       <main className="mx-auto w-full max-w-4xl px-5 py-10 sm:px-8 sm:py-14">
         <p className="text-xs font-bold uppercase tracking-[0.14em] text-signal">Configuración inicial</p>
         <h1 className="mt-2 font-display text-5xl font-bold sm:text-6xl">Define tu base de entrenamiento</h1>
-        <p className="mt-4 max-w-2xl leading-relaxed text-muted">Estos datos establecen el contexto inicial de cada conversación. Si no conoces tu FTP, puedes dejarlo vacío.</p>
+        <p className="mt-4 max-w-2xl leading-relaxed text-muted">{ONBOARDING_DESCRIPTION}</p>
         <div className="mt-8 rounded-[20px] border border-line bg-paper p-5 sm:p-8"><OnboardingForm /></div>
         <p className="mt-4 text-xs text-muted">Perfil actual: {profile.label}</p>
       </main>

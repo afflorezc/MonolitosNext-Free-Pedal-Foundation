@@ -41,7 +41,19 @@ export default async function E2EPreviewPage({ searchParams }: { searchParams: P
     return <AppShell user={testUser}><CalendarView initialSessions={calendarSessions} weekStart="2026-11-23" timeZone="America/Argentina/Buenos_Aires" /></AppShell>;
   }
   if (view === "tools") {
-    return <AppShell user={testUser}><ToolsWorkspace /></AppShell>;
+    return (
+      <AppShell user={testUser}>
+        <ToolsWorkspace
+          defaultFtpWatts={testRiderProfile.ftpWatts}
+          profileDefaults={{
+            level: testRiderProfile.level,
+            availableDays: testRiderProfile.availableDays,
+            goal: testRiderProfile.goal,
+            weeklyHours: testRiderProfile.weeklyHours,
+          }}
+        />
+      </AppShell>
+    );
   }
   if (view === "onboarding") {
     return <AppShell user={testUser}><main className="mx-auto w-full max-w-4xl px-5 py-10 sm:px-8"><h1 className="font-display text-5xl font-bold">Onboarding</h1><div className="mt-8 rounded-2xl border border-line bg-paper p-5"><OnboardingForm successPath="/e2e-preview?view=profile" /></div></main></AppShell>;

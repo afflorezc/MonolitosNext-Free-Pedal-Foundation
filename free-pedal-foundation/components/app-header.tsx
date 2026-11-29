@@ -4,22 +4,31 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Brand } from "@/components/brand";
-import { CalendarIcon, ChatIcon, CloseIcon, MenuIcon, ShieldIcon, ToolsIcon, UserIcon } from "@/components/icons";
+import { CalendarIcon, ChatIcon, CloseIcon, MenuIcon, ProfileIcon, ShieldIcon, ToolsIcon, UserIcon } from "@/components/icons";
 import { apiRequest } from "@/lib/client/api";
 import type { SessionUser } from "@/lib/types";
 
-const baseNavigation = [
+const userNavigation = [
   { href: "/chat", label: "Chat", icon: ChatIcon },
   { href: "/calendar", label: "Calendario", icon: CalendarIcon },
   { href: "/tools", label: "Herramientas", icon: ToolsIcon },
   { href: "/profile", label: "Perfil", icon: UserIcon },
 ];
 
+const adminNavigation = [
+  { href: "/chat", label: "Chat", icon: ChatIcon },
+  { href: "/admin/test-profiles", label: "Perfiles", icon: ProfileIcon },
+  { href: "/admin", label: "Admin", icon: ShieldIcon },
+];
+
+function firstName(fullName: string): string {
+  return fullName.trim().split(/\s+/)[0] ?? "";
+}
+
 export function AppHeader({ user }: { user: SessionUser }) {
   const pathname = usePathname();
-  const navigation = user.role === "ADMIN"
-    ? [...baseNavigation, { href: "/admin", label: "Admin", icon: ShieldIcon }]
-    : baseNavigation;
+  const displayName = firstName(user.fullName);
+  const navigation = user.role === "ADMIN" ? adminNavigation : userNavigation;
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -71,9 +80,9 @@ export function AppHeader({ user }: { user: SessionUser }) {
           })}
           <div className="ml-2 hidden items-center gap-2 rounded-xl border border-line bg-paper/80 px-2.5 py-1 text-xs font-semibold text-ink xl:flex">
             <span className="flex h-5 w-5 items-center justify-center rounded-full bg-ink/10 text-[10px] font-bold text-ink">
-              {user.fullName ? user.fullName.charAt(0).toUpperCase() : "U"}
+              {displayName ? displayName.charAt(0).toUpperCase() : "U"}
             </span>
-            <span className="max-w-28 truncate">{user.fullName}</span>
+            <span className="max-w-28 truncate">{displayName || "Usuario"}</span>
             <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${user.role === "ADMIN" ? "bg-signal/15 text-signal" : "bg-ink/5 text-muted"
               }`}>
               {user.role}
@@ -136,7 +145,7 @@ export function AppHeader({ user }: { user: SessionUser }) {
           })}
         </nav>
         <div className="mt-6 border-t border-line pt-4">
-          <p className="truncate text-sm text-muted">{user.fullName}</p>
+          <p className="truncate text-sm text-muted">{displayName || "Usuario"}</p>
           <button
             type="button"
             onClick={() => void logout()}
