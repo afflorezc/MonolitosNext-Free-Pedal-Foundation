@@ -4,9 +4,9 @@ Aplicación web Full Stack de entrenamiento para ciclismo amateur con asistente 
 
 ## Integrantes
 
+- `Mario Andrés Alvarez Isaza` — `mario.alvarezi@udea.edu.co`
 - `Camilo Benavides Ramirez` — `camilo.benavides@udea.edu.co`
-- `[Nombre completo del integrante 2]` — `[correo2@institucion.edu]`
-- `[Nombre completo del integrante 3]` — `[correo3@institucion.edu]`
+- `Andrés Felipe Flórez Correa` — `[andresf.florezc@udea.edu.co]`
 
 ## Despliegue
 
@@ -169,7 +169,7 @@ GET              /api/admin/stats/[group]
 
 ## Instalación, configuración y ejecución local
 
-1. **Instalar dependencias** dentro del directorio de la aplicación (`free-pedal-foundation`):
+1. **Instalar dependencias** desde la raíz del proyecto:
 
    ```bash
    npm install
@@ -186,17 +186,50 @@ GET              /api/admin/stats/[group]
    - Proveedor remoto recomendado para despliegue: `OPENCODE_API_KEY`, `OPENCODE_BASE_URL`, `OPENCODE_MODELS_URL`, `OPENCODE_MODEL` (o `DEEPSEEK_API_KEY`)
    - Proveedor local opcional: `OLLAMA_BASE_URL`
 
-3. **Aplicar migraciones en Supabase** en el orden listado en la sección de Modelo de datos y configurar `http://localhost:3000` (y la URL de producción) en *Authentication -> URL Configuration* de Supabase.
+3. **Configurar la autenticación en Supabase** antes de aplicar migraciones:
 
-4. **Ejecutar seed opcional (idempotente):**
+   En el dashboard de Supabase, abrir **Authentication → Providers → Email** y verificar que:
+
+   - el proveedor **Email** esté habilitado;
+   - **Allow new users to sign up** esté activo;
+   - **Confirm email** esté desactivado.
+
+   La aplicación actual no incluye una ruta de callback para procesar enlaces de confirmación, por lo que el registro y el login deben funcionar sin confirmación previa. Si más adelante se activa la confirmación, será necesario implementar el flujo de verificación correspondiente.
+
+   En **Authentication → URL Configuration** configurar:
+
+   - **Site URL:** `http://localhost:3000`
+   - **Redirect URLs:** `http://localhost:3000/**` y `http://127.0.0.1:3000/**`
+
+   Para producción, agregar también el dominio público de la aplicación.
+
+   Opcionalmente, para desarrollo:
+
+   - desactivar CAPTCHA;
+   - usar una longitud mínima de contraseña de 8 caracteres;
+   - revisar los rate limits de autenticación si se van a hacer pruebas repetidas.
+
+4. **Aplicar migraciones en Supabase** en el orden listado en la sección de Modelo de datos.
+
+5. **Ejecutar seed opcional (idempotente):**
 
    ```bash
    SEED_ADMIN_PASSWORD="..." SEED_USER_PASSWORD="..." npm run seed
    ```
 
-   Crea cuentas iniciales de demostración (`admin@example.com`, `principiante@example.com`, `intermedio@example.com`), perfiles y configuración inicial del asistente sin sobrescribir registros existentes.
+   Crea cuentas iniciales de demostración, perfiles y configuración inicial del asistente sin sobrescribir registros existentes.
 
-5. **Iniciar el servidor de desarrollo:**
+   Usuarios de prueba creados por el seed para desarrollo y demostración:
+
+   | Correo | Nombre completo | Rol | Contraseña |
+   |---|---|---|---|
+   | `admin@example.com` | Administrador de Prueba | `ADMIN` | `Admin123!` |
+   | `principiante@example.com` | María José de la Cruz | `USER` | `User123!` |
+   | `intermedio@example.com` | Carlos Andrés Intermedio | `USER` | `User123!` |
+
+   Son credenciales exclusivas para desarrollo o demostración. Si un usuario ya existía con otra contraseña, el seed no la sobrescribe.
+
+6. **Iniciar el servidor de desarrollo:**
 
    ```bash
    npm run dev
