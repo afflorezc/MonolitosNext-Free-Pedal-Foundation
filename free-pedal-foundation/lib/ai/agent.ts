@@ -318,31 +318,14 @@ function profileContext(profile: Record<string, unknown>): Record<string, unknow
   return Object.fromEntries(Object.entries(profile).filter(([key, value]) => value !== null && keys.has(key)));
 }
 
-function mdCell(value: string | number | null): string {
-  if (value === null) return "";
-  return String(value).replace("|", "\\|").replace("\n", " ").trim();
-}
-
 export function renderStructuredAnswer(structured: StructuredCoachResponse): string {
   const lines = [structured.respuesta_directa.trim()];
   if (structured.recomendaciones.length) {
     lines.push("## Recomendaciones", ...structured.recomendaciones.map((item) => `- ${item.trim()}`));
   }
-  if (structured.plan_semanal) {
-    lines.push("## Plan semanal", "| Día | Sesión | Zona | Minutos | Intensidad | TSS |", "|---|---|---|---|---|---|");
-    for (const day of structured.plan_semanal) {
-      lines.push(`| ${mdCell(day.dia)} | ${mdCell(day.sesion)} | ${mdCell(day.zona)} | ${mdCell(day.duracion_minutos)} | ${day.intensidad_ftp_pct === null ? "" : `${mdCell(day.intensidad_ftp_pct)}%`} | ${mdCell(day.tss_estimado)} |`);
-    }
+  if (structured.advertencias.length) {
+    lines.push("## Advertencias", ...structured.advertencias.map((item) => `- ${item.trim()}`));
   }
-  for (const [title, values] of [
-    ["Justificación", structured.justificacion],
-    ["Supuestos", structured.supuestos],
-    ["Advertencias", structured.advertencias],
-    ["Preguntas de seguimiento", structured.preguntas_seguimiento],
-  ] as const) {
-    if (values.length) lines.push(`## ${title}`, ...values.map((item) => `- ${item.trim()}`));
-  }
-  if (structured.fuentes.length) lines.push(`Fuentes: ${structured.fuentes.join(", ")}`);
   return lines.join("\n\n");
 }
 
