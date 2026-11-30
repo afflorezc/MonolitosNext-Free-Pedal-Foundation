@@ -1,12 +1,14 @@
 "use client";
 
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 import { AppShell } from "@/components/app-shell";
 import { AssistantMessage } from "@/components/assistant-message";
 import { ChatSidebar } from "@/components/chat-sidebar";
+import { HistoryLink } from "@/components/history-link";
 import { apiRequest } from "@/lib/client/api";
+import { PlusIcon } from "@/components/icons";
 import type { ChatMessage, Conversation, SessionUser } from "@/lib/types";
 
 interface SendResponse {
@@ -31,9 +33,11 @@ export function ChatRoom({
   conversations: Conversation[];
   initialMessages: ChatMessage[];
 }) {
+  const router = useRouter();
   const [messages, setMessages] = useState(initialMessages);
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState(false);
+  const [creatingNew, setCreatingNew] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const sendingRef = useRef(false);
   const retryRef = useRef<{ content: string; clientMessageId: string } | null>(null);
@@ -84,11 +88,32 @@ export function ChatRoom({
         composerRef.current.style.height = "auto";
       }
       retryRef.current = null;
+      if (messages.length === 0) router.refresh();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "No se pudo enviar el mensaje.");
     } finally {
       sendingRef.current = false;
       setPending(false);
+    }
+  }
+
+  async function startNewConversation() {
+    if (creatingNew) return;
+    setCreatingNew(true);
+    setError(null);
+    try {
+      const body = conversation.isTest && conversation.riderProfileId
+        ? { riderProfileId: conversation.riderProfileId }
+        : {};
+      const result = await apiRequest<{ conversation: Conversation }>("/api/conversations", {
+        method: "POST",
+        body: JSON.stringify(body),
+      });
+      router.push(`/chat/${result.conversation.id}`);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "No se pudo crear la conversación.");
+    } finally {
+      setCreatingNew(false);
     }
   }
 
@@ -120,21 +145,27 @@ export function ChatRoom({
       <main className="flex min-h-0 min-w-0 flex-1 flex-col">
         <header className="flex min-h-16 shrink-0 items-center justify-between gap-3 border-b border-line/80 bg-paper/90 backdrop-blur-sm px-4 py-3 sm:px-6">
           <div className="min-w-0 flex items-center gap-2.5">
-            <Link href="/chat" className="inline-flex min-h-9 items-center rounded-lg px-2 text-xs font-bold text-signal hover:bg-signal/5 md:hidden">
+            <HistoryLink className="inline-flex min-h-9 items-center rounded-lg px-2 text-xs font-bold text-signal hover:bg-signal/5 md:hidden">
               ← Chats
-            </Link>
+            </HistoryLink>
             <h1 className="truncate font-display text-3xl font-bold sm:text-4xl text-ink">{conversation.title}</h1>
             <span className="hidden sm:inline-flex rounded-full bg-canvas px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-muted border border-line">
               {conversation.isTest ? "Test" : "Atleta"}
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <Link
-              href="/chat"
-              className="hidden sm:inline-flex min-h-9 items-center rounded-lg border border-line bg-canvas/50 px-3 text-xs font-semibold text-muted hover:border-ink hover:text-ink transition-colors"
+            <button
+              type="button"
+              onClick={() => void startNewConversation()}
+              disabled={creatingNew}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line bg-canvas/50 px-3 text-xs font-semibold text-muted transition-colors hover:border-signal hover:text-signal disabled:opacity-60"
             >
+              <PlusIcon className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">{creatingNew ? "Creando…" : "Nueva"}</span>
+            </button>
+            <HistoryLink className="hidden sm:inline-flex min-h-9 items-center rounded-lg border border-line bg-canvas/50 px-3 text-xs font-semibold text-muted hover:border-ink hover:text-ink transition-colors">
               Historial
-            </Link>
+            </HistoryLink>
             <p className="hidden text-xs text-muted lg:block">Enter ↵ para enviar</p>
           </div>
         </header>

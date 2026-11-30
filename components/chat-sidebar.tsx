@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { PlusIcon } from "@/components/icons";
+import { HistoryLink } from "@/components/history-link";
+import { ChatIcon } from "@/components/icons";
 import type { Conversation } from "@/lib/types";
 
 export function ChatSidebar({ conversations, activeId }: { conversations: Conversation[]; activeId: string }) {
@@ -10,14 +11,12 @@ export function ChatSidebar({ conversations, activeId }: { conversations: Conver
           <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-sky">Tu historial</p>
           <h2 className="mt-0.5 font-display text-2xl font-bold tracking-tight">Conversaciones</h2>
         </div>
-        <Link
-          href="/chat"
-          aria-label="Ver todas las conversaciones"
-          title="Nueva conversación"
+        <HistoryLink
+          ariaLabel="Ver todas las conversaciones"
           className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-xl border border-paper/20 text-paper transition-all hover:border-signal hover:bg-signal hover:text-white"
         >
-          <PlusIcon className="h-4 w-4" />
-        </Link>
+          <ChatIcon className="h-4 w-4" />
+        </HistoryLink>
       </div>
       <nav aria-label="Historial de conversaciones" className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
         {conversations.length === 0 ? (
@@ -26,6 +25,16 @@ export function ChatSidebar({ conversations, activeId }: { conversations: Conver
           <ul className="space-y-1.5">
             {conversations.map((conversation) => {
               const isActive = conversation.id === activeId;
+              if (conversation.status === "archived") {
+                return (
+                  <li key={conversation.id}>
+                    <div className="rounded-xl border border-paper/10 px-3 py-2.5 text-xs font-semibold text-paper/45">
+                      <span className="line-clamp-2 break-words leading-snug">{conversation.title}</span>
+                      <span className="mt-1 block text-[9px] font-bold uppercase tracking-[0.12em] text-paper/35">Archivada</span>
+                    </div>
+                  </li>
+                );
+              }
               return (
                 <li key={conversation.id}>
                   <Link

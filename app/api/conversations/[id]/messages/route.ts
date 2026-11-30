@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { AppError } from "@/lib/errors";
 import { errorResponse, ok } from "@/lib/api/responses";
 import { readJson } from "@/lib/api/http";
@@ -47,6 +48,9 @@ export async function POST(request: Request, context: Context) {
     const input = await readJson(request, sendMessageSchema);
     const conversation = await getOwnedConversation(user.id, id);
     if (!conversation) throw new AppError("La conversación no existe.", 404, "CONVERSATION_NOT_FOUND");
+    if (conversation.status === "archived") {
+      throw new AppError("La conversación está archivada. Reabrila para continuar.", 409, "CONVERSATION_ARCHIVED");
+    }
 
     const slot = messageRateLimiter.acquire(user.id);
     if (!slot.ok) {
@@ -106,6 +110,10 @@ export async function POST(request: Request, context: Context) {
           // Summary generation is incremental and must never discard a saved chat turn.
         }
       }
+
+      revalidatePath("/chat");
+      revalidatePath(`/chat/${id}`);
+
       return ok(turnPayload(turn, response));
     } finally {
       slot.release();

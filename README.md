@@ -8,9 +8,10 @@ Aplicación web Full Stack de entrenamiento para ciclismo amateur con asistente 
 - `Camilo Benavides Ramirez` — `camilo.benavides@udea.edu.co`
 - `Andrés Felipe Flórez Correa` — `[andresf.florezc@udea.edu.co]`
 
-## Despliegue
+## Despliegue y Demostración
 
-- **URL pública de la aplicación:** `[URL de la aplicación desplegada en Vercel]`
+- **URL pública de la aplicación:** `https://monolitos-next-free-pedal-foundatio.vercel.app/`
+- **URL Video de demostración:** `[Enlace Video]`
 
 ---
 

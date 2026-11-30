@@ -17,6 +17,39 @@ function formatDate(value: string) {
   }).format(new Date(value));
 }
 
+function ConversationSummary({ conversation }: { conversation: Conversation }) {
+  const isEmpty = conversation.messageCount === 0;
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="block break-words font-display text-2xl sm:text-3xl font-bold text-ink group-hover:text-signal transition-colors">
+          {isEmpty ? "Conversación vacía" : conversation.title}
+        </span>
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-2.5 text-xs text-muted">
+        <span>Actualizada el {formatDate(conversation.updatedAt)}</span>
+        <span>·</span>
+        <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+          conversation.isTest ? "bg-signal/10 text-signal" : "bg-sky/30 text-ink"
+        }`}>
+          {conversation.isTest ? "Perfil Test" : "Atleta Real"}
+        </span>
+        <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+          conversation.status === "active" ? "bg-success/15 text-success" : "bg-canvas text-muted"
+        }`}>
+          {conversation.status === "active" ? "Activa" : "Archivada"}
+        </span>
+      </div>
+      {isEmpty ? (
+        <p className="mt-2 text-xs font-semibold text-muted">Inicia tu interacción.</p>
+      ) : null}
+      {conversation.status === "archived" ? (
+        <p className="mt-2 text-xs font-semibold text-muted">Da clic en Reabrir para continuar.</p>
+      ) : null}
+    </>
+  );
+}
+
 export function ConversationManager({ user, initialConversations, testProfiles = [] }: { user: SessionUser; initialConversations: Conversation[]; testProfiles?: RiderProfile[] }) {
   const router = useRouter();
   const [conversations, setConversations] = useState(initialConversations);
@@ -42,9 +75,11 @@ export function ConversationManager({ user, initialConversations, testProfiles =
         method: "POST",
         body: JSON.stringify(user.role === "ADMIN" ? { riderProfileId: selectedProfileId } : {}),
       });
+      setConversations((current) => [result.conversation, ...current.filter((item) => item.id !== result.conversation.id)]);
       router.push(`/chat/${result.conversation.id}`);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "No se pudo crear la conversación.");
+    } finally {
       setCreating(false);
     }
   }
@@ -117,7 +152,7 @@ export function ConversationManager({ user, initialConversations, testProfiles =
           </div>
           <div className="flex flex-col gap-2 sm:items-end">
             {user.role === "ADMIN" ? (
-              <select aria-label="Perfil de prueba para la conversación" value={selectedProfileId} onChange={(event) => setSelectedProfileId(event.target.value)} className="min-h-11 rounded-xl border border-control bg-paper px-3 text-sm">
+              <select aria-label="Perfil de prueba para la conversación" value={selectedProfileId} onChange={(event) => setSelectedProfileId(event.target.value)} className="min-h-11 w-full rounded-xl border border-control bg-paper px-3 text-sm sm:w-64">
                 <option value="" disabled>Seleccionar perfil de prueba</option>
                 {testProfiles.map((profile) => <option key={profile.id} value={profile.id}>{profile.label}</option>)}
               </select>
@@ -126,7 +161,7 @@ export function ConversationManager({ user, initialConversations, testProfiles =
               type="button"
               onClick={() => void createConversation()}
               disabled={creating || (user.role === "ADMIN" && !selectedProfileId)}
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-signal px-5 font-bold text-white hover:bg-ink disabled:opacity-60"
+              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-signal px-5 font-bold text-white hover:bg-ink disabled:opacity-60 sm:w-64"
             >
               <PlusIcon className="h-5 w-5" />
               {creating ? "Creando…" : "Nueva conversación"}
@@ -191,25 +226,15 @@ export function ConversationManager({ user, initialConversations, testProfiles =
                       </form>
                     ) : (
                       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                        <Link href={`/chat/${conversation.id}`} className="group min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="block break-words font-display text-2xl sm:text-3xl font-bold text-ink group-hover:text-signal transition-colors">{conversation.title}</span>
+                        {conversation.status === "active" ? (
+                          <Link href={`/chat/${conversation.id}`} className="group min-w-0 flex-1">
+                            <ConversationSummary conversation={conversation} />
+                          </Link>
+                        ) : (
+                          <div className="min-w-0 flex-1">
+                            <ConversationSummary conversation={conversation} />
                           </div>
-                          <div className="mt-2 flex flex-wrap items-center gap-2.5 text-xs text-muted">
-                            <span>Actualizada el {formatDate(conversation.updatedAt)}</span>
-                            <span>·</span>
-                            <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
-                              conversation.isTest ? "bg-signal/10 text-signal" : "bg-sky/30 text-ink"
-                            }`}>
-                              {conversation.isTest ? "Perfil Test" : "Atleta Real"}
-                            </span>
-                            <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
-                              conversation.status === "active" ? "bg-success/15 text-success" : "bg-canvas text-muted"
-                            }`}>
-                              {conversation.status === "active" ? "Activa" : "Archivada"}
-                            </span>
-                          </div>
-                        </Link>
+                        )}
                         <div className="flex flex-wrap items-center gap-2 shrink-0 border-t border-line/50 pt-3 sm:border-0 sm:pt-0">
                           {confirmDeleteId === conversation.id ? (
                             <>

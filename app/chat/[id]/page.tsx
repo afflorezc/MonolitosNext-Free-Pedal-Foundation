@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { ArchivedConversation } from "@/components/archived-conversation";
 import { ChatRoom } from "@/components/chat-room";
 import { chatRoomKey } from "@/lib/chat/state";
 import { requireActiveUserPage } from "@/lib/auth/dal";
@@ -25,10 +26,19 @@ async function ConversationContent({ params }: { params: Promise<{ id: string }>
   const user = await requireActiveUserPage();
   const conversation = await getOwnedConversation(user.id, id);
   if (!conversation) notFound();
-  const [conversations, messages] = await Promise.all([
-    listConversations(user.id),
-    listMessages(id),
-  ]);
+  const conversations = await listConversations(user.id);
+
+  if (conversation.status === "archived") {
+    return (
+      <ArchivedConversation
+        user={user}
+        conversation={conversation}
+        conversations={conversations}
+      />
+    );
+  }
+
+  const messages = await listMessages(id);
   return (
     <ChatRoom
       key={chatRoomKey(user.id, conversation.id)}
